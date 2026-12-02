@@ -1,0 +1,719 @@
+/* One card (Card.tsx), in Ukiyo's ItemCard anatomy (../ukiyo components/ui/ItemCard.tsx at
+   ukiyo@1db0272): a thick frame in the kind's color on a deep lip, the picture edge to edge on that
+   color's glow, a big number on a badge hanging off the top-left corner, and Ukiyo's rest sweep.
+
+   Ukiyo sizes a card in pixels from its width (sm 72, md 104, lg 148). Duels' boxes are fixed by the
+   screens that hold them (Card.tsx BOX), so every measure here is in container units of the card's
+   own width (1cqw = 1% of it), with a pixel floor so a 46 px tile and a 190 px detail card are both
+   the same card. At 104 px wide these land on Ukiyo's md numbers: frame 4, radius 14, lip 5,
+   badge 36, number 25, turns-left 50. Every word or number that carries meaning stays 15 px or more. */
+
+.uc-card {
+  /* The kinds' colors with fallbacks, so a card outside .duel-hud (the dev stage) is still colored. */
+  --uc-kind: var(--kind-attack, #ef4f4f);
+  --uc-deep: var(--kind-attack-deep, #9c2424);
+  --uc-frame: max(2.5px, 4cqw);
+  --uc-radius: max(9px, 13.5cqw);
+  --uc-lip: max(3px, 5cqw);
+  --uc-badge: max(24px, 34.5cqw);
+  /* The badge hangs off the corner by a fifth of itself, as in Ukiyo; the frame steps in to make room
+     so nothing leaves the card's box (rows that scroll would clip it). */
+  --uc-hang: calc(var(--uc-badge) * 0.2);
+  container-type: inline-size;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff6e0;
+  font-family: var(--font-duel-body), ui-rounded, system-ui, sans-serif;
+  line-height: 1;
+  text-align: center;
+  vertical-align: top;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.uc-card[data-kind="defend"] {
+  --uc-kind: var(--kind-defend, #3f8cff);
+  --uc-deep: var(--kind-defend-deep, #1f4fa8);
+}
+.uc-card[data-kind="heal"] {
+  --uc-kind: var(--kind-heal, #35c46f);
+  --uc-deep: var(--kind-heal-deep, #1b7a41);
+}
+.uc-card[data-kind="ability"] {
+  --uc-kind: var(--kind-ability, #b36bff);
+  --uc-deep: var(--kind-ability-deep, #6a2fb3);
+}
+.uc-card[data-kind="luck"] {
+  --uc-kind: var(--kind-luck, #f7b93e);
+  --uc-deep: var(--kind-luck-deep, #b97a12);
+}
+/* A tile is too small for the badge: the frame fills its box. */
+.uc-card[data-size="tile"] {
+  --uc-hang: 0px;
+  --uc-radius: max(8px, 16cqw);
+}
+button.uc-card {
+  cursor: pointer;
+}
+button.uc-card:focus-visible {
+  outline: none;
+}
+button.uc-card:focus-visible .uc-body {
+  outline: 3px solid #ffd25e;
+  outline-offset: 2px;
+}
+
+/* ---- the lift: what moves when the card is picked or pressed ---------------------------------- */
+
+.uc-lift {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.uc-card[data-state="lifted"] .uc-lift {
+  transform: translateY(-6px);
+  animation: uc-pick 900ms ease-in-out infinite;
+}
+button.uc-card:active:not(:disabled) .uc-lift {
+  transform: translateY(4px) scale(0.94);
+  animation: none;
+  transition-duration: 70ms;
+}
+@keyframes uc-pick {
+  0%,
+  100% {
+    transform: translateY(-6px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.035);
+  }
+}
+
+/* ---- the frame -------------------------------------------------------------------------------- */
+
+.uc-body {
+  position: absolute;
+  top: var(--uc-hang);
+  left: var(--uc-hang);
+  right: 0;
+  bottom: var(--uc-lip);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--uc-frame) solid var(--uc-kind);
+  border-radius: var(--uc-radius);
+  background: #1d1613;
+  box-shadow: 0 var(--uc-lip) 0 var(--uc-lip-color, var(--uc-deep));
+}
+.uc-card[data-state="lifted"] .uc-body {
+  border-color: color-mix(in srgb, var(--uc-kind) 45%, #ffffff);
+  box-shadow:
+    0 var(--uc-lip) 0 var(--uc-lip-color, var(--uc-deep)),
+    0 0 0 2px #fff6e0,
+    0 0 max(12px, 22cqw) var(--uc-kind);
+}
+.uc-card[data-state="locked"] .uc-body {
+  box-shadow:
+    0 var(--uc-lip) 0 var(--uc-lip-color, var(--uc-deep)),
+    0 0 0 3px #ffd25e,
+    0 0 max(10px, 16cqw) rgb(255 210 94 / 0.7);
+}
+.uc-card[data-state="disabled"] .uc-body {
+  filter: saturate(0.45) brightness(0.62);
+}
+/* Gilded: a gold rim inside the kind's frame. */
+.uc-card[data-gilded] .uc-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: max(1.5px, 2cqw) solid #ffd25e;
+  border-radius: calc(var(--uc-radius) - var(--uc-frame));
+  box-shadow: inset 0 0 max(6px, 8cqw) rgb(255 210 94 / 0.45);
+  pointer-events: none;
+}
+
+/* ---- mastery frames: a ring of lacquer, bronze, silver or pearl round the kind's frame ---------- */
+
+/* The kind's color stays the inner band (it says what the card does); the earned material rings it
+   outside, on a frame made wider to hold both. The lip takes the material's dark tone. Higher frames
+   add a gem at the foot, and pearl a slow shimmer and a soft glow. */
+.uc-card[data-frame] {
+  --uc-frame: max(4.5px, 7cqw);
+  --uc-ring: max(2.5px, 3.6cqw);
+}
+.uc-ring {
+  position: absolute;
+  top: var(--uc-hang);
+  left: var(--uc-hang);
+  right: 0;
+  bottom: var(--uc-lip);
+  z-index: 3;
+  padding: var(--uc-ring);
+  border-radius: var(--uc-radius);
+  background: var(--uc-material);
+  /* Only the ring shows: the padding box minus the content box. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* The gem at the foot of the ring (bronze and up). */
+.uc-card[data-frame]:not([data-frame="lacquer"]) .uc-lift::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + var(--uc-hang) / 2);
+  bottom: calc(var(--uc-lip) + var(--uc-ring) / 2);
+  z-index: 5;
+  width: max(9px, 10cqw);
+  height: max(9px, 10cqw);
+  border: max(1.5px, 1.8cqw) solid #15100d;
+  border-radius: 2px;
+  background: var(--uc-gem);
+  transform: translate(-50%, 50%) rotate(45deg);
+  pointer-events: none;
+}
+.uc-card[data-frame="lacquer"] {
+  --uc-lip-color: #2a0907;
+  --uc-material: linear-gradient(150deg, #8a1f19 0%, #2b0a08 34%, #a3291f 58%, #240806 82%, #6e1813 100%);
+}
+/* Lacquer's gold hairline, on the ring's outer edge. */
+.uc-card[data-frame="lacquer"] .uc-ring {
+  box-shadow: inset 0 0 0 1px #d9a441;
+}
+.uc-card[data-frame="bronze"] {
+  --uc-lip-color: #5a3112;
+  --uc-material: linear-gradient(150deg, #ffcf9b 0%, #b06a2c 28%, #ffe0b8 50%, #8c4e1f 72%, #e09a55 100%);
+  --uc-gem: linear-gradient(135deg, #ffe0b8, #b06a2c);
+}
+.uc-card[data-frame="silver"] {
+  --uc-lip-color: #4b5562;
+  --uc-material: linear-gradient(150deg, #ffffff 0%, #a3afbd 26%, #f6f9fc 50%, #6c7786 74%, #e4ebf2 100%);
+  --uc-gem: linear-gradient(135deg, #ffffff, #7fd4ff 60%, #3f8cff);
+}
+@property --uc-pearl-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.uc-card[data-frame="pearl"] {
+  --uc-lip-color: #6c5d80;
+  --uc-material: conic-gradient(from var(--uc-pearl-turn), #fff4fb, #ffc9e6, #c8e6ff, #d2ffec, #fff3cc, #e3cdff, #fff4fb);
+  --uc-gem: radial-gradient(circle at 35% 30%, #ffffff, #ffd9f0 45%, #b9a3e6);
+}
+.uc-card[data-frame="pearl"] .uc-ring {
+  animation: uc-pearl 6s linear infinite;
+}
+.uc-card[data-frame="pearl"] .uc-body {
+  box-shadow:
+    0 var(--uc-lip) 0 var(--uc-lip-color),
+    0 0 max(8px, 12cqw) rgb(255 205 236 / 0.55);
+}
+@keyframes uc-pearl {
+  to {
+    --uc-pearl-turn: 360deg;
+  }
+}
+
+/* ---- the picture, on a glow of its kind ------------------------------------------------------- */
+
+.uc-pic {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  overflow: hidden;
+}
+.uc-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, var(--uc-kind) 0%, var(--uc-deep) 58%, #1d1613 100%);
+}
+.uc-art {
+  position: absolute;
+  /* Centered across the picture (owner, 2026-10-26: the old 13% read as off to the right), a touch low
+     so the badge in the top-left corner overlaps the glow, not the art. */
+  left: 8%;
+  top: 52%;
+  width: 84%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.35));
+  pointer-events: none;
+}
+.uc-card[data-size="tile"] .uc-art {
+  left: 6%;
+  top: 50%;
+  width: 88%;
+}
+.uc-card[data-rested] .uc-glow,
+.uc-card[data-rested] .uc-art {
+  filter: grayscale(0.85) brightness(0.8);
+}
+.uc-card[data-spent] .uc-art {
+  filter: grayscale(1) brightness(0.5) drop-shadow(0 2px 0 rgb(0 0 0 / 0.35));
+}
+
+/* ---- the rest sweep: covers what is still to wait, drains as it recovers ----------------------- */
+
+.uc-veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: calc(var(--cover, 0) * 100%);
+  background: rgb(12 9 7 / 0.78);
+  transition: height 520ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  pointer-events: none;
+}
+.uc-veil[data-partial] {
+  border-top: 2px solid #f7b93e;
+}
+.uc-wait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 43%;
+  z-index: 2;
+  transform: translateY(-50%);
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  /* Big and gold-edged, so a hand full of resting cards still reads bold through the dark veil. */
+  font-size: max(28px, 62cqw);
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: max(2px, 4.5cqw) #f7b93e;
+  paint-order: stroke fill;
+  text-shadow:
+    0 max(2px, 4cqw) 0 #15100d,
+    0 0 14px #15100d;
+}
+
+/* ---- spent: struck through in red, USED across the foot --------------------------------------- */
+
+.uc-burn {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(12 9 7 / 0.5);
+}
+.uc-strike {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 46%;
+  z-index: 2;
+  height: max(4px, 5.5cqw);
+  background: var(--hud-stop, #e5484d);
+  box-shadow: 0 0 0 2px #15100d;
+  transform: rotate(-24deg);
+}
+
+/* The foot band: USED (red), FROZEN (ice) or ALWAYS ON (purple). The word shows where it fits. */
+.uc-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: max(20px, 17cqw);
+  background: var(--hud-stop-deep, #9d2327);
+  border-top: 2px solid var(--hud-stop, #e5484d);
+  color: #fff;
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: max(15px, 11cqw);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.uc-band[data-band="ice"] {
+  background: var(--kind-defend-deep, #1f4fa8);
+  border-top-color: #bfe6ff;
+}
+.uc-band[data-band="auto"] {
+  background: var(--kind-ability-deep, #6a2fb3);
+  border-top-color: var(--kind-ability, #b36bff);
+}
+.uc-band-icon {
+  width: max(13px, 11cqw);
+  height: max(13px, 11cqw);
+  flex: none;
+}
+.uc-band-word {
+  display: none;
+}
+/* The word needs about 100px at 15px ("Always on"); a wide-screen hand card (100px) shows the icon only. */
+@container (min-width: 110px) {
+  .uc-band-word {
+    display: inline;
+  }
+}
+
+/* What playing it costs: the rest it takes after, an hourglass and a number, bottom right. */
+.uc-pill {
+  position: absolute;
+  right: max(2px, 3cqw);
+  bottom: max(2px, 3cqw);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: max(19px, 17cqw);
+  padding: 0 max(4px, 5cqw) 0 max(3px, 3.5cqw);
+  border: 2px solid #15100d;
+  border-radius: 999px;
+  background: rgb(21 16 13 / 0.9);
+  color: #fff6e0;
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: max(15px, 13cqw);
+}
+.uc-pill-icon {
+  width: max(11px, 10cqw);
+  height: max(11px, 10cqw);
+  color: #f7b93e;
+}
+
+/* ---- the name plate (draft and detail only) --------------------------------------------------- */
+
+.uc-plate {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(30px, 22cqw);
+  padding: max(3px, 3cqw) max(4px, 4cqw) max(4px, 4cqw);
+  background: var(--hud-panel-2, #322822);
+  border-top: max(2px, calc(var(--uc-frame) - 1px)) solid var(--uc-deep);
+}
+.uc-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: max(15px, 12.5cqw);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff6e0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the badge, the kind mark and the level chip ---------------------------------------------- */
+
+.uc-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: var(--uc-badge);
+  height: var(--uc-badge);
+  border-radius: 50%;
+  border: max(2px, 3cqw) solid #15100d;
+  background: var(--uc-kind);
+  box-shadow: 0 max(2px, 3cqw) 0 var(--uc-deep);
+  color: #fff;
+}
+.uc-card[data-rested] .uc-badge,
+.uc-card[data-spent] .uc-badge {
+  background: #6b625b;
+  box-shadow: 0 max(2px, 3cqw) 0 #3d3631;
+}
+.uc-num {
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: max(15px, 24cqw);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.45);
+  /* Lilita sits high in its box; this centers the digits optically. */
+  transform: translateY(0.04em);
+}
+.uc-badge-glyph {
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.45));
+}
+/* The kind's icon on a small deep disc under the badge (from 70 px wide: below it the color says it). */
+.uc-kind {
+  position: absolute;
+  top: calc(var(--uc-badge) * 0.86);
+  left: calc(var(--uc-badge) * 0.16);
+  z-index: 4;
+  display: none;
+  place-items: center;
+  width: calc(var(--uc-badge) * 0.66);
+  height: calc(var(--uc-badge) * 0.66);
+  border-radius: 50%;
+  border: 2px solid #15100d;
+  background: var(--uc-deep);
+  color: #fff;
+}
+.uc-kind-glyph {
+  width: 64%;
+  height: 64%;
+}
+@container (min-width: 70px) {
+  .uc-kind {
+    display: grid;
+  }
+}
+/* The level, on a chip in the card's rarity color (gray, blue, purple, gold), top right. */
+.uc-level {
+  --uc-rarity: var(--rarity-common, #9aa3ad);
+  position: absolute;
+  top: calc(var(--uc-hang) + var(--uc-frame) + max(2px, 2.5cqw));
+  right: calc(var(--uc-frame) + max(2px, 2.5cqw));
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  min-width: max(20px, 17cqw);
+  height: max(20px, 17cqw);
+  padding: 0 3px;
+  border: 2px solid #15100d;
+  border-radius: max(6px, 5cqw);
+  background: linear-gradient(180deg, #ffd56a, #f7b93e 55%, #d9951c);
+  box-shadow: 0 2px 0 #b97a12;
+  color: #2a1a00;
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: max(15px, 12.5cqw);
+}
+/* The rarity, as Ukiyo shows it: a small gem on the gold level chip, never the frame. */
+.uc-level::after {
+  content: "";
+  position: absolute;
+  left: max(-5px, -4cqw);
+  bottom: max(-5px, -4cqw);
+  width: max(9px, 8cqw);
+  height: max(9px, 8cqw);
+  border: 2px solid #15100d;
+  border-radius: 2px;
+  background: var(--uc-rarity);
+  transform: rotate(45deg);
+}
+.uc-card[data-rarity="rare"] .uc-level {
+  --uc-rarity: var(--rarity-rare, #3f8cff);
+}
+.uc-card[data-rarity="epic"] .uc-level {
+  --uc-rarity: var(--rarity-epic, #b36bff);
+}
+.uc-card[data-rarity="legendary"] .uc-level {
+  --uc-rarity: var(--rarity-legendary, #f7b93e);
+}
+.uc-card[data-rarity="legendary"] .uc-level::after {
+  /* Gold on gold: the legendary gem gets a white glint to stand apart from the chip. */
+  box-shadow: inset 0 0 0 1.5px #fff6e0;
+}
+
+/* ---- locked in: a gold stamp ------------------------------------------------------------------ */
+
+.uc-lock {
+  position: absolute;
+  left: calc(50% + var(--uc-hang) / 2);
+  top: 54%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: max(28px, 40cqw);
+  height: max(28px, 40cqw);
+  border: max(2px, 3cqw) solid #15100d;
+  border-radius: 50%;
+  background: #f7b93e;
+  box-shadow: 0 max(2px, 3cqw) 0 #b97a12;
+  color: #2a1a00;
+  transform: translate(-50%, -50%);
+  animation: uc-stamp 320ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.uc-lock-icon {
+  width: 56%;
+  height: 56%;
+}
+@keyframes uc-stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* ---- not yours yet: gray under a lock, with where it unlocks ---------------------------------- */
+
+/* The frame and glow go gray and the picture dims; the name plate stays light so the card can still
+   be read. The lock sits on the picture, the tag ("Province 4") under it. */
+.uc-card[data-unowned] {
+  --uc-kind: #6d655d;
+  --uc-deep: #39322c;
+}
+.uc-card[data-unowned] .uc-art,
+.uc-card[data-unowned] .uc-badge,
+.uc-card[data-unowned] .uc-kind {
+  filter: grayscale(1) brightness(0.62);
+}
+.uc-shut {
+  position: absolute;
+  top: var(--uc-hang);
+  left: var(--uc-hang);
+  right: 0;
+  bottom: var(--uc-lip);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: max(4px, 5cqw);
+  pointer-events: none;
+}
+/* Clear of the name plate where a card has one. */
+.uc-card[data-size="draft"] .uc-shut,
+.uc-card[data-size="detail"] .uc-shut {
+  bottom: calc(var(--uc-lip) + max(30px, 22cqw));
+}
+.uc-shut-mark {
+  display: grid;
+  place-items: center;
+  width: max(26px, 34cqw);
+  height: max(26px, 34cqw);
+  border: max(2px, 2.5cqw) solid #15100d;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #5a514a, #2a231f 75%);
+  box-shadow:
+    0 max(2px, 3cqw) 0 #15100d,
+    inset 0 0 0 max(1.5px, 1.5cqw) #8d8378;
+  color: #f1e9dc;
+}
+.uc-shut-icon {
+  width: 52%;
+  height: 52%;
+}
+.uc-shut-tag {
+  padding: 3px max(6px, 6cqw);
+  border: 1.5px solid rgb(247 185 62 / 0.55);
+  border-radius: 999px;
+  background: rgb(21 16 13 / 0.88);
+  color: #fff6e0;
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* ---- Gilded: a kintsugi seam behind the picture and a gold shimmer over it --------------------- */
+
+.uc-seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px rgb(255 210 94 / 0.8));
+}
+.uc-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(115deg, transparent 38%, rgb(255 240 190 / 0.55) 50%, transparent 62%);
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: uc-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes uc-shine {
+  0% {
+    background-position: 130% 0;
+  }
+  45%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+/* ---- face down -------------------------------------------------------------------------------- */
+
+.uc-back {
+  container-type: inline-size;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: top;
+}
+.uc-back-body {
+  position: absolute;
+  inset: 0 0 max(3px, 5cqw) 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: max(2.5px, 4cqw) solid #55473d;
+  border-radius: max(9px, 13.5cqw);
+  background:
+    repeating-linear-gradient(45deg, rgb(247 185 62 / 0.12) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(-45deg, rgb(247 185 62 / 0.12) 0 2px, transparent 2px 11px),
+    radial-gradient(circle at 50% 45%, #3a2d5c, #1d1613 80%);
+  box-shadow: 0 max(3px, 5cqw) 0 #15100d;
+}
+/* A gold ring with a diamond in it: the house's mark. */
+.uc-back-mark {
+  position: relative;
+  width: 46%;
+  aspect-ratio: 1;
+  border: max(3px, 5cqw) solid #f7b93e;
+  border-radius: 50%;
+  background: #241d19;
+  box-shadow:
+    0 0 0 2px #15100d,
+    0 0 14px rgb(247 185 62 / 0.4);
+}
+.uc-back-mark::after {
+  content: "";
+  position: absolute;
+  inset: 26%;
+  background: #f7b93e;
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+
+/* ---- calm motion ------------------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .uc-lift,
+  .uc-veil {
+    transition: none !important;
+  }
+  .uc-card[data-state="lifted"] .uc-lift {
+    animation: none !important;
+  }
+  .uc-shine,
+  .uc-lock,
+  .uc-ring {
+    animation: none !important;
+  }
+}
+.gk-calm .uc-lift,
+.gk-calm .uc-veil {
+  transition: none !important;
+}
+.gk-calm .uc-card[data-state="lifted"] .uc-lift,
+.gk-calm .uc-shine,
+.gk-calm .uc-lock,
+.gk-calm .uc-ring {
+  animation: none !important;
+}

@@ -1,1 +1,450 @@
 @import 'tailwindcss';
+@import '@fontsource/lilita-one/latin-400.css';
+@import '@fontsource/fredoka/latin-500.css';
+@import '@fontsource/fredoka/latin-600.css';
+@import '@fontsource/fredoka/latin-700.css';
+
+/* Ukiyo Duels' night-market palette (the web game's duel.css tokens at 06c398c). Every text color
+   below was checked against the panel it sits on: --hud-text on --hud-bg is 17:1, --hud-dim on
+   --hud-panel 9:1, the gold on --hud-panel 8.6:1, white on the go/stop buttons 4.6:1 or better. */
+:root {
+  --hud-bg: #14100e;
+  --hud-panel: #241d19;
+  --hud-panel-2: #322822;
+  --hud-line: #55473d;
+  --hud-text: #fff6e0;
+  --hud-dim: #c9b9a0;
+  --hud-gold: #f7b93e;
+  --hud-gold-deep: #b97a12;
+  --hud-go: #35b36b;
+  --hud-go-deep: #1f7a46;
+  --hud-stop: #e5484d;
+  --hud-stop-deep: #9d2327;
+  --kind-attack: #ef4f4f;
+  --kind-attack-deep: #9c2424;
+  --kind-defend: #3f8cff;
+  --kind-defend-deep: #1f4fa8;
+  --kind-heal: #35c46f;
+  --kind-heal-deep: #1b7a41;
+  --kind-ability: #b36bff;
+  --kind-ability-deep: #6a2fb3;
+  --kind-luck: #f7b93e;
+  --kind-luck-deep: #b97a12;
+  --you: #3f8cff;
+  --foe: #ef4f4f;
+  --ink-line: #15100d;
+  --skeleton: rgb(255 246 224 / 0.1);
+  --font-duel-display: 'Lilita One';
+  --font-duel-body: 'Fredoka';
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  font-family: var(--font-duel-body), ui-rounded, system-ui, sans-serif;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* ---- the frame every screen sits in ----------------------------------------------------------- */
+.app {
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background:
+    radial-gradient(120% 60% at 50% 0%, #3a2418 0%, transparent 60%),
+    radial-gradient(90% 50% at 50% 110%, #22171f 0%, transparent 70%),
+    var(--hud-bg);
+}
+.screen {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  gap: 8px;
+  min-height: 0;
+}
+.grow {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- type ----------------------------------------------------------------------------------------- */
+.display {
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-shadow: 0 2px 0 var(--ink-line);
+}
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hud-dim);
+}
+.dim {
+  color: var(--hud-dim);
+}
+.gold {
+  color: var(--hud-gold);
+}
+.hint {
+  font-size: 14px;
+  color: var(--hud-dim);
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* ---- buttons -------------------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 14px;
+  border: 0;
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--hud-go-deep);
+  box-shadow:
+    inset 0 -4px 0 rgb(0 0 0 / 0.25),
+    0 4px 0 var(--ink-line);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    filter 120ms ease;
+}
+.btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 1px 0 var(--ink-line);
+}
+.btn:disabled {
+  filter: grayscale(0.8) brightness(0.7);
+  cursor: default;
+}
+.btn:focus-visible,
+.chip-btn:focus-visible,
+.uc-card:focus-visible {
+  outline: 3px solid var(--hud-gold);
+  outline-offset: 3px;
+}
+.btn-gold {
+  background: var(--hud-gold);
+  color: var(--ink-line);
+  text-shadow: none;
+}
+.btn-ghost {
+  background: var(--hud-panel-2);
+  color: var(--hud-text);
+  font-family: var(--font-duel-body), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+}
+.btn-wide {
+  width: 100%;
+}
+.btn-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  color: var(--hud-text);
+  font: 600 14px var(--font-duel-body), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.panel {
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--hud-panel-2);
+  color: var(--hud-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---- card boxes (the web game's Card.tsx BOX, as fluid sizes) ------------------------------------- */
+.cs-draft {
+  --w: clamp(92px, min(28vw, 22dvh), 156px);
+}
+.cs-hand {
+  --w: clamp(46px, min(14vw, 9.5dvh), 84px);
+}
+.cs-reveal {
+  --w: clamp(64px, min(20vw, 14dvh), 112px);
+}
+.cs-tile {
+  --w: clamp(34px, min(10.5vw, 6.5dvh), 56px);
+}
+.uc-card.cs-draft,
+.uc-card.cs-hand,
+.uc-card.cs-reveal,
+.uc-empty.cs-hand {
+  width: var(--w);
+  height: calc(var(--w) * 1.41);
+}
+.uc-card.cs-tile,
+.uc-empty.cs-tile {
+  width: var(--w);
+  height: calc(var(--w) * 1.08);
+}
+.uc-empty {
+  display: inline-block;
+  flex: none;
+  border-radius: 10px;
+  border: 2px dashed var(--hud-line);
+  background: rgb(255 246 224 / 0.03);
+}
+.uc-empty[data-ability] {
+  border-color: #5b3f7d;
+}
+
+/* ---- portraits -------------------------------------------------------------------------------------- */
+.portrait {
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #5a3b28, #241d19 70%);
+  border: 3px solid var(--foe);
+  box-shadow: 0 4px 0 var(--ink-line);
+  overflow: hidden;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.portrait[data-side='you'] {
+  border-color: var(--you);
+}
+
+/* ---- health bars ---------------------------------------------------------------------------------- */
+.hp {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: #0c0908;
+  border: 2px solid var(--ink-line);
+  overflow: hidden;
+}
+.hp-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(#5be08d, #23a457);
+  transition: width 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hp-fill[data-low] {
+  background: linear-gradient(#ff7a6e, #d0353a);
+}
+.hp-ghost {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #f6e3b0;
+  opacity: 0.6;
+  transition: width 700ms ease 260ms;
+}
+.hp-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 3px #000;
+}
+
+/* ---- floating numbers and the stage ------------------------------------------------------------- */
+.float {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  font-family: var(--font-duel-display), system-ui, sans-serif;
+  font-size: 28px;
+  pointer-events: none;
+  text-shadow:
+    0 2px 0 var(--ink-line),
+    0 0 6px rgb(0 0 0 / 0.6);
+  animation: float-up 1100ms ease-out forwards;
+  white-space: nowrap;
+  z-index: 5;
+}
+.float[data-tone='hit'] {
+  color: #ff6b6b;
+}
+.float[data-tone='heal'] {
+  color: #5be08d;
+}
+.float[data-tone='block'] {
+  color: #8fbaff;
+  font-size: 22px;
+}
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1);
+  }
+}
+.shake {
+  animation: shake 320ms ease;
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+.pop-in {
+  animation: pop-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.fade-in {
+  animation: fade-in 240ms ease both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- toast and skeleton ---------------------------------------------------------------------------- */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  max-width: min(92vw, 480px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--hud-panel-2);
+  border: 1px solid var(--hud-line);
+  color: var(--hud-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+  z-index: 50;
+}
+.skel {
+  background: var(--skeleton);
+  border-radius: 12px;
+  animation: skel 1.2s ease-in-out infinite alternate;
+}
+@keyframes skel {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--hud-line);
+  border-top-color: var(--hud-gold);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float,
+  .shake,
+  .pop-in,
+  .fade-in,
+  .skel,
+  .spinner {
+    animation-duration: 1ms;
+  }
+}

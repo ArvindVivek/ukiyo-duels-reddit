@@ -1,78 +1,58 @@
+// The expanded game: draft, versus, duel, result. Loads the day once; while it loads the screen
+// shows a skeleton in the draft's layout, and a failed load shows the themed fallback.
 import './index.css';
 
-import { StrictMode } from 'react';
+import { StrictMode, useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { navigateTo } from '@devvit/web/client';
-import { useCounter } from './hooks/useCounter';
+import type { DayState } from '../shared/api';
+import { Draft } from './screens/Draft';
+import { Duel } from './screens/Duel';
+import { Result } from './screens/Result';
+import { Versus } from './screens/Versus';
+import { ErrorScreen, LoadingScreen, Toast } from './ui';
+import { useDay } from './useDay';
+import { useRun, type Snapshot } from './useRun';
 
-export const App = () => {
-  const { count, username, loading, increment, decrement } = useCounter();
+type ScreenId = 'draft' | 'versus' | 'duel' | 'result';
+
+function screenFor(snap: Snapshot): ScreenId {
+  if (snap.phase === 'over' || (snap.mode === 'ranked' && snap.finish)) return 'result';
+  if (snap.phase === 'draft') return 'draft';
+  return snap.run.turn === 1 ? 'versus' : 'duel';
+}
+
+function Game({ day }: { day: DayState }) {
+  const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
+  const show = useCallback((text: string) => setToast({ text, id: Date.now() }), []);
+  const clearToast = useCallback(() => setToast(null), []);
+  const { ctl, snap } = useRun(day, show);
+  const [screen, setScreen] = useState<ScreenId>(() => screenFor(snap));
+  const draftDone = snap.phase !== 'draft';
+
+  // The draft hands over to the versus screen by itself once the sixth card is taken.
+  const current: ScreenId = screen === 'draft' && draftDone ? 'versus' : screen;
+  const toResult = useCallback(() => setScreen('result'), []);
+
   return (
-    <div className="flex relative flex-col justify-center items-center min-h-screen gap-4 bg-white dark:bg-gray-900">
-      <img
-        className="object-contain w-1/2 max-w-[250px] mx-auto"
-        src="/snoo.png"
-        alt="Snoo"
-      />
-      <div className="flex flex-col items-center gap-2">
-        <h1 className="text-2xl font-bold text-center text-gray-900 dark:text-gray-100">
-          {username ? `Hey ${username} 👋` : ''}
-        </h1>
-        <p className="text-base text-center text-gray-600 dark:text-gray-300">
-          Edit{' '}
-          <span className="bg-[#e5ebee] dark:bg-gray-700 px-1 py-0.5 rounded">
-            src/client/game.tsx
-          </span>{' '}
-          to get started.
-        </p>
-      </div>
-      <div className="flex items-center justify-center mt-5">
-        <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-14 h-14 text-[2.5em] rounded-full cursor-pointer font-mono leading-none transition-colors hover:bg-[#c23300] dark:hover:bg-orange-700"
-          onClick={decrement}
-          disabled={loading}
-        >
-          -
-        </button>
-        <span className="text-[1.8em] font-medium mx-5 min-w-[50px] text-center leading-none text-gray-900 dark:text-white">
-          {loading ? '...' : count}
-        </span>
-        <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-14 h-14 text-[2.5em] rounded-full cursor-pointer font-mono leading-none transition-colors hover:bg-[#c23300] dark:hover:bg-orange-700"
-          onClick={increment}
-          disabled={loading}
-        >
-          +
-        </button>
-      </div>
-      <footer className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3 text-[0.8em] text-gray-600 dark:text-gray-400">
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://developers.reddit.com/docs')}
-        >
-          Docs
-        </button>
-        <span className="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://www.reddit.com/r/Devvit')}
-        >
-          r/Devvit
-        </button>
-        <span className="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://discord.com/invite/R7yu2wh9Qz')}
-        >
-          Discord
-        </button>
-      </footer>
+    <div className="app">
+      {current === 'draft' && <Draft day={day} snap={snap} ctl={ctl} />}
+      {current === 'versus' && <Versus day={day} snap={snap} onStart={() => setScreen('duel')} />}
+      {current === 'duel' && <Duel day={day} snap={snap} ctl={ctl} onOver={toResult} />}
+      {current === 'result' && <Result day={day} snap={snap} ctl={ctl} notice={show} onPractice={() => setScreen('draft')} />}
+      <Toast toast={toast} onDone={clearToast} />
     </div>
   );
-};
+}
+
+export function App() {
+  const { day, error, retry } = useDay();
+  if (error) return <ErrorScreen message={error} onRetry={retry} />;
+  if (!day) return <LoadingScreen />;
+  return <Game day={day} />;
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-  </StrictMode>
+  </StrictMode>,
 );
