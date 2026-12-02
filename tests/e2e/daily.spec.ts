@@ -42,16 +42,19 @@ async function duelToEnd(page: Page, opts: { shotMid?: boolean } = {}) {
   for (let turn = 1; turn <= 40; turn++) {
     const over = page.getByRole('heading', { name: /Victory!|Defeated/ });
     if (await over.isVisible()) return;
-    const play = page.getByRole('button', { name: 'Play', exact: true });
-    if (!(await play.isVisible())) {
+    // Before a move is picked the button waits, disabled, reading "Pick a move".
+    const waiting = page.getByRole('button', { name: 'Pick a move' });
+    if (!(await waiting.isVisible())) {
       await page.waitForTimeout(150);
       continue;
     }
+    await expect(waiting).toBeDisabled();
     // Prefer the first ready hand card, else Attack.
     const cards = page.getByRole('group', { name: 'Your cards' }).locator('button[data-state="ready"]');
     const target = (await cards.count()) > 0 && turn % 2 === 1 ? cards.first() : page.getByRole('group', { name: 'Moves' }).getByRole('button').first();
     await target.click();
     if (turn === 1) await shot(page, 'duel-lifted');
+    const play = page.getByRole('button', { name: 'Play', exact: true });
     await expect(play).toBeEnabled();
     await play.click();
     if (opts.shotMid && turn === 2) {
@@ -84,7 +87,8 @@ test('ranked daily: draft, versus, duel, result', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)));
   await mockApi(page);
   await page.goto('/game.html');
-  await expect(page.getByRole('heading', { name: 'Card 1 of 4' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick 1 of 6' })).toBeVisible();
+  await expect(page.getByText('Card 1 of 4')).toBeVisible();
   await page.getByRole('group', { name: 'Cards on offer' }).getByRole('button').nth(1).click();
   await fits(page);
   await shot(page, 'draft');
@@ -96,7 +100,7 @@ test('ranked daily: draft, versus, duel, result', async ({ page }) => {
   await shot(page, 'versus');
   await page.getByRole('button', { name: 'Start the duel' }).click();
 
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pick a move' })).toBeDisabled();
   await fits(page);
   await shot(page, 'duel');
   await duelToEnd(page, { shotMid: true });
@@ -113,7 +117,7 @@ test('ranked daily: draft, versus, duel, result', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Shared to comments' })).toBeDisabled();
 
   await page.getByRole('button', { name: /Practice rematch/ }).click();
-  await expect(page.getByRole('heading', { name: 'Card 1 of 4' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick 1 of 6' })).toBeVisible();
   await expect(page.getByText('Practice, not scored')).toBeVisible();
   expect(errors).toEqual([]);
 });

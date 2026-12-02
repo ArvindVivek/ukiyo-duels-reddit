@@ -24,23 +24,31 @@ export function Draft({ day, snap, ctl }: { day: DayState; snap: Snapshot; ctl: 
   const sel = chosen.round === round ? chosen.i : 0;
   const face = faces[sel];
   const ability = round > HAND_CARD_SLOTS;
-  const step = ability ? `Ability ${round - HAND_CARD_SLOTS} of ${HAND_SLOTS - HAND_CARD_SLOTS}` : `Card ${round} of ${HAND_CARD_SLOTS}`;
+  // The heading counts all six picks; the chip says which kind this round fills.
+  const kind = ability ? `Ability ${round - HAND_CARD_SLOTS} of ${HAND_SLOTS - HAND_CARD_SLOTS}` : `Card ${round} of ${HAND_CARD_SLOTS}`;
   const picked = handFaces(pickedHand(run));
 
   return (
     <div className="screen fade-in" key={round}>
       <Header day={day} mode={snap.mode} />
-      <div className="center" style={{ gap: 2 }}>
-        <h1 className="display" style={{ fontSize: 30, margin: 0 }}>
-          {step}
-        </h1>
-        <p className="hint" style={{ margin: 0 }}>
+      {/* Heading, offer, details and hand spread through the height so nothing floats in a void. */}
+      <div className="grow" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 10, minHeight: 0 }}>
+      <div className="center" style={{ gap: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <h1 className="display" style={{ fontSize: 32, margin: 0 }}>
+            Pick {round} of {HAND_SLOTS}
+          </h1>
+          <span className="chip" style={ability ? { background: 'var(--hud-gold)', color: 'var(--ink-line)', borderColor: 'var(--hud-gold)' } : undefined}>
+            {kind}
+          </span>
+        </div>
+        <p className="hint" style={{ margin: 0, fontSize: 15 }}>
           {ability ? 'Abilities are special moves. Each one plays once a fight.' : 'Build a hand to beat the rival. Tap a card to read it.'}
         </p>
       </div>
 
-      <div className="grow center" style={{ gap: 10 }}>
-        <div style={{ display: 'flex', gap: 'min(3vw, 14px)', alignItems: 'flex-end', paddingTop: 10 }} role="group" aria-label="Cards on offer">
+      <div className="center" style={{ gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', paddingTop: 10 }} role="group" aria-label="Cards on offer">
           {faces.map((f, i) => (
             <Card key={`${round}-${f.art}`} face={f} size="draft" state={i === sel ? 'lifted' : 'ready'} onTap={() => setChosen({ round, i })} />
           ))}
@@ -48,12 +56,12 @@ export function Draft({ day, snap, ctl }: { day: DayState; snap: Snapshot; ctl: 
 
         <div className="panel" style={{ width: '100%', padding: '10px 14px', minHeight: 92 }} aria-live="polite">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-            <span className="display" style={{ fontSize: 22 }}>
+            <span className="display" style={{ fontSize: 24 }}>
               {face?.name}
             </span>
             {face && <span className="chip">{KIND_WORD[kindOf(face.glyph)]}</span>}
           </div>
-          <p style={{ margin: '4px 0 0', fontSize: 16, lineHeight: 1.3 }}>{face?.preview}</p>
+          <p style={{ margin: '4px 0 0', fontSize: 17, lineHeight: 1.3 }}>{face?.preview}</p>
           {face?.gildedText && (
             <p className="gold" style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.3 }}>
               Gilded bonus: {face.gildedText}
@@ -82,6 +90,7 @@ export function Draft({ day, snap, ctl }: { day: DayState; snap: Snapshot; ctl: 
             ),
           )}
         </div>
+      </div>
       </div>
     </div>
   );

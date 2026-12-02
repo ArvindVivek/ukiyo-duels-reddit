@@ -8,14 +8,27 @@ import type { ShownPick } from '../../shared/engine/timeline';
 import { fighterName } from '../../shared/daily/rival';
 import { pickedHand, RIVAL, YOU } from '../../shared/daily/run';
 import { Card } from '../card/Card';
-import { cardFace, facePlayable, MOVES, moveFace, type CardFace, type MoveKind } from '../card/cardModel';
-import { playbackSteps, type Step } from '../playback';
+import { cardFace, facePlayable, MOVES, moveFace, type CardFace, type CardState, type MoveKind } from '../card/cardModel';
+import { pickName, playbackSteps, type Step } from '../playback';
 import { handCard, handFaces } from '../faces';
 import { HpBar, Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
 import { Header } from './Header';
 
 type Playing = { steps: Step[]; at: number; settled: Promise<void> };
+
+/** A tappable duel choice with its name under it, so every tile says what it is. */
+function Choice({ face, size, state, onTap }: { face: CardFace; size: 'move' | 'hand'; state: CardState; onTap: () => void }) {
+  const off = state === 'resting' || state === 'disabled';
+  return (
+    <div className={`choice cs-${size}`} data-off={off ? '' : undefined}>
+      <Card face={face} size="hand" className={size === 'move' ? 'cs-move' : undefined} state={state} onTap={onTap} />
+      <span className="choice-name" aria-hidden="true">
+        {face.name}
+      </span>
+    </div>
+  );
+}
 
 export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot; ctl: RunController; onOver: () => void }) {
   const { run } = snap;
@@ -131,30 +144,43 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
       {/* The stage */}
       <div className="grow center" style={{ gap: 8, position: 'relative' }}>
         {picks ? (
-          <div style={{ display: 'flex', gap: 18, alignItems: 'center' }} className="pop-in">
+          <div style={{ display: 'flex', gap: 22, alignItems: 'center' }}>
             {[YOU, RIVAL].map((side) => {
               const p = picks.find((x) => x.by === side);
+              const mine = side === YOU;
               return (
-                <div key={side} className="center" style={{ gap: 4 }}>
-                  <span className="eyebrow" style={{ color: side === YOU ? '#8fbaff' : '#ff8a8d' }}>
-                    {side === YOU ? 'You' : 'Rival'}
+                <div key={side} className={`center ${mine ? 'flip-in' : 'flip-in-late'}`} style={{ gap: 4 }}>
+                  <span className="eyebrow" style={{ color: mine ? '#8fbaff' : '#ff8a8d', fontSize: 15 }}>
+                    {mine ? 'You' : `The ${fighterName(day.rival.fighter)}`}
                   </span>
-                  {p ? <Card face={pickFace(p)} size="reveal" /> : <span className="uc-empty cs-reveal" style={{ width: 'var(--w)', height: 'calc(var(--w)*1.41)' }} />}
+                  {p ? (
+                    <Card face={pickFace(p)} size="reveal" className={mine ? undefined : 'rival-pick'} />
+                  ) : (
+                    <span className="uc-empty cs-reveal" style={{ width: 'var(--w)', height: 'calc(var(--w)*1.41)' }} />
+                  )}
+                  <span className="display" style={{ fontSize: 15, color: mine ? 'var(--hud-text)' : '#ffb1b3' }}>
+                    {p ? pickName(p, mine ? you : rival) : ''}
+                  </span>
                 </div>
               );
             })}
           </div>
         ) : (
-          <p className="hint" style={{ maxWidth: 320, fontSize: 15 }}>
-            {run.turn === 1 ? 'Pick a move for this turn. The rival picks at the same time.' : 'Your move.'}
-          </p>
+          <div className="center" style={{ gap: 6 }}>
+            <span className="display" style={{ fontSize: 40, color: 'var(--hud-dim)' }}>
+              Turn {run.turn}
+            </span>
+            <p className="hint" style={{ maxWidth: 320, fontSize: 15, margin: 0 }}>
+              {run.turn === 1 ? 'Pick a move below. The rival picks at the same time, then both flip.' : 'Your move.'}
+            </p>
+          </div>
         )}
         {title && (
-          <div className="display pop-in gold" style={{ fontSize: 34 }}>
+          <div className="display pop-in gold" style={{ fontSize: 40 }}>
             {title}
           </div>
         )}
-        <p aria-live="polite" style={{ margin: 0, minHeight: 42, fontSize: 16, fontWeight: 600, textAlign: 'center', lineHeight: 1.3, maxWidth: 420 }}>
+        <p key={caption ?? ''} aria-live="polite" className="caption pop-in">
           {caption ?? ''}
         </p>
         {playing && (
@@ -175,14 +201,14 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
         </div>
       </div>
 
-      <div role="group" aria-label="Moves" style={{ display: 'flex', gap: 6, justifyContent: 'center', opacity: playing ? 0.55 : 1 }}>
+      <div role="group" aria-label="Moves" style={{ display: 'flex', gap: 10, justifyContent: 'center', opacity: playing ? 0.55 : 1 }}>
         {moves.map((f) => (
-          <Card key={f.key} face={f} size="hand" state={stateOf(f)} onTap={() => tap(f)} />
+          <Choice key={f.key} face={f} size="move" state={stateOf(f)} onTap={() => tap(f)} />
         ))}
       </div>
-      <div role="group" aria-label="Your cards" style={{ display: 'flex', gap: 6, justifyContent: 'space-between', opacity: playing ? 0.55 : 1 }}>
+      <div role="group" aria-label="Your cards" style={{ display: 'flex', gap: 4, justifyContent: 'space-between', opacity: playing ? 0.55 : 1 }}>
         {hand.map((f) => (
-          <Card key={f.key} face={f} size="hand" state={stateOf(f)} onTap={() => tap(f)} />
+          <Choice key={f.key} face={f} size="hand" state={stateOf(f)} onTap={() => tap(f)} />
         ))}
       </div>
 
@@ -193,11 +219,22 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
               <strong>{sel.name}</strong>: {sel.preview}
             </span>
           ) : (
-            <span className="dim">Tap a move to read it.</span>
+            <span className="dim">Tap a move or card to read it, then play it.</span>
           )}
         </div>
-        <button type="button" className="btn" disabled={!canPlay} onClick={play} style={{ minWidth: 96 }}>
-          <Play className="btn-icon" aria-hidden="true" /> Play
+        {/* Waits, visibly, until a playable move is picked; then it pulses. */}
+        <button type="button" className={canPlay ? 'btn btn-ready' : 'btn btn-wait'} disabled={!canPlay} onClick={play} style={{ minWidth: 108 }}>
+          {canPlay ? (
+            <>
+              <Play className="btn-icon" aria-hidden="true" /> Play
+            </>
+          ) : playing ? (
+            'Playing…'
+          ) : sel ? (
+            'Not ready'
+          ) : (
+            'Pick a move'
+          )}
         </button>
       </div>
     </div>
