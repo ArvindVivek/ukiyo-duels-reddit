@@ -1,27 +1,82 @@
-## Devvit React Starter
+# Ukiyo Duels: Daily Duel
 
-A starter to build web applications on Reddit's developer platform
+A daily card duel that lives inside a Reddit post. Every day at 00:00 UTC a new post goes up with
+one rival. Everyone in the subreddit drafts a six-card hand from the same offers, then duels that
+rival once for a score. The best scores land on the day's top 10, and yesterday's best winning hand
+becomes today's rival ("Drafted by u/name").
 
-- [Devvit](https://developers.reddit.com/): A way to build and deploy immersive games on Reddit
-- [Vite](https://vite.dev/): For compiling the webView
-- [React](https://react.dev/): For UI
-- [Hono](https://hono.dev/): For backend logic
-- [Tailwind](https://tailwindcss.com/): For styles
-- [TypeScript](https://www.typescriptlang.org/): For type safety
+## What it is: a port
 
-## Getting Started
+Ukiyo Duels is a web card-duel game (Kitchen Labs). This app ports it to Reddit as a Devvit Web
+game.
 
-> Make sure you have Node 22 downloaded on your machine before running!
+**Kept as is:**
 
-1. Run `npm create devvit@latest --template=react`
-2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit developers
-3. Copy the command on the success page into your terminal
+- The engine: turns, cards, abilities, dice, the rival AI and the draft. It is vendored unedited in
+  `src/shared/engine`, with no balance changes.
+- The card art and fighter portraits.
+- The card face design (`src/client/card`).
 
-## Commands
+**Rebuilt for Reddit:**
 
-- `npm run dev`: Starts a development server where you can develop your application live on Reddit.
-- `npm run build`: Builds your client and server projects
-- `npm run deploy`: Uploads a new version of your app
-- `npm run launch`: Publishes your app for review
-- `npm run login`: Logs your CLI into Reddit
-- `npm run type-check`: Type checks, lints, and prettifies your app
+- A daily mode (`src/shared/daily`). Each UTC day has its own seed, and the player's offers are the
+  engine's pick3 draft. The rival is one of the 8 fighters with its own hand, played by the engine
+  AI. A replayable run log lets the server re-check every move.
+- An authoritative Devvit server (`src/server`). It handles the draft, the duel, scoring, the board,
+  streaks, the streak flair, "Share to comments" and the daily post (cron, install, and a moderator
+  menu item).
+- A phone-first React client: splash (the inline post), then draft, versus, duel and result. It
+  fits 360×640 and up with no page scroll.
+- A balance sim (`npm run sim`, results in `docs/BALANCE.md`). It rerolls days where a typical
+  player would win less than 25% or more than 85% of the time, and it checks that a community
+  rival is fair before it is crowned.
+
+Design decisions are in `docs/DESIGN.md`.
+
+## Rules in one breath
+
+Draft 4 cards and 2 abilities, picking 1 of 3 each round. Then duel turn by turn: you and the rival
+pick a move at the same time. The fight ends at a knockout or after 20 turns. A win scores
+1000 + 40 per health left + 25 per turn under 20. A loss scores 10 per damage dealt. You get one
+scored try per day; practice rematches are free and unscored.
+
+## Run it
+
+Node 24 or newer.
+
+```
+npm install
+npm run dev          # devvit playtest on r/ukiyo_duels_dev (builds client and server in watch mode)
+```
+
+Gate:
+
+```
+npm run test:types   # tsc --build
+npm run lint
+npm run test:unit    # vitest: rules, server (with fakes), playback
+npm run build
+npm run sim          # daily balance sim (about 5 s)
+npm run test:e2e     # build, then Playwright against a mocked API at 3 screen sizes
+```
+
+`E2E_SHOTS=<dir> npm run test:e2e` also saves screenshots of every screen.
+
+## Data
+
+The app stores only what the game needs, in the app's own Redis:
+
+- Each ranked run's log (picks and moves): `run:<date>:<userId>`.
+- The day's board entry (username, hand, result, score): `entry:<date>`, `board:<date>`.
+- A streak record per user: `user:<userId>`.
+
+Per-user day data expires after 30 days, following Reddit's guidance to delete user data within 30
+days. Streak records expire 35 days after the user last played. The day record (rival and post id)
+also expires after 35 days. Old daily posts stay playable for 30 days.
+
+There are no outside network calls, no AI and no analytics. The only thing the app writes to Reddit
+is:
+
+- the daily post;
+- a comment, posted as the player and only when they tap "Share to comments";
+- a user flair, "N-day streak", set where the subreddit allows it (if it fails, the game skips it).
