@@ -24,8 +24,13 @@ export type RunLog = { picks: number[]; actions: BattleAction[] };
 
 export type RunResult = { won: boolean; turns: number; hpLeft: number; dealt: number };
 
+export type RivalPolicy = { temperature: number; lookahead: number };
+export const RIVAL_POLICY: RivalPolicy = { temperature: RIVAL_TEMPERATURE, lookahead: RIVAL_LOOKAHEAD };
+
 export type Run = {
   seed: string;
+  /** Always RIVAL_POLICY in the game; the balance sim tries others. */
+  policy: RivalPolicy;
   /** Seeds the dice and the rival's choices; the daily run uses `<seed>:fight`, practice a random one. */
   fightSeed: string;
   rivalHand: CardId[];
@@ -50,9 +55,15 @@ export function dailyFightSeed(seed: string): string {
   return `${seed}:fight`;
 }
 
-export function startRun(seed: string, rivalHand: CardId[], fightSeed = dailyFightSeed(seed)): Run {
+export function startRun(
+  seed: string,
+  rivalHand: CardId[],
+  fightSeed = dailyFightSeed(seed),
+  policy: RivalPolicy = RIVAL_POLICY,
+): Run {
   return {
     seed,
+    policy,
     fightSeed,
     rivalHand: [...rivalHand],
     draft: createDraft('pick3', seed),
@@ -93,7 +104,7 @@ export function pickCard(run: Run, choice: number): string | null {
 export function rivalAction(run: Run): BattleAction {
   if (!run.you || !run.rival) throw new Error('rivalAction before the fight');
   const rng = seededRng(run.fightSeed, 'rival', run.turn);
-  return chooseAction(run.rival, run.you, rng, RIVAL_TEMPERATURE, RIVAL_LOOKAHEAD);
+  return chooseAction(run.rival, run.you, rng, run.policy.temperature, run.policy.lookahead);
 }
 
 export type ActResult = { outcome: TurnOutcome; rival: BattleAction } | { error: string };

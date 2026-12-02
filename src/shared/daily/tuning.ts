@@ -36,8 +36,20 @@ export const SCORE = {
   perDamageOnLoss: 10,
 } as const;
 
-/** A day's fallback rival must leave a typical player inside this win-rate band, or the day rerolls. */
+/**
+ * A rival must leave a typical player inside this win-rate band: a house rival outside it rerolls
+ * the day's seed; a community hand outside it is passed over for the next-best winning hand.
+ */
 export const FAIR_BAND = { min: 0.25, max: 0.85 } as const;
+
+/**
+ * Typical players sampled per fairness check. 40 keeps the estimate within about ±8 points (one
+ * standard error at 50%) while the whole check stays near 20 ms on the server, once a day.
+ */
+export const FAIR_SAMPLE = 40;
+
+/** How many of yesterday's top winning hands the rollover tries before it falls back to the house hand. */
+export const COMMUNITY_CANDIDATES = 5;
 
 /** How many rerolls a day may try before it keeps its last seed (never reached in the sim). */
 export const MAX_REROLLS = 6;
