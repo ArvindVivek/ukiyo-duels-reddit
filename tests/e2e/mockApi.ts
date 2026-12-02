@@ -12,9 +12,10 @@ export const DATE = '2026-12-07';
 
 const NAMES = ['kintsugi_kat', 'paper_lantern', 'roninrun', 'mochi_mauler', 'tidepool_tea', 'inkstone', 'koi_counter', 'ash_and_ember', 'sleepy_shogun', 'foxfire88'];
 
-export function board(me: { name: string; score: number } | null = null): BoardRow[] {
-  const rows = NAMES.map((name, i) => ({ rank: i + 1, name, score: 2210 - i * 97, won: i < 8, turns: 6 + i, hpLeft: 20 - i, me: false }));
-  if (me) rows.splice(2, 1, { rank: 3, name: me.name, score: me.score, won: true, turns: 7, hpLeft: 14, me: true });
+/** A plausible top 10 (8 wins, then 2 losses scored as 10 per damage), with the player at #3 when given. */
+export function board(me: { name: string; score: number; won: boolean; turns: number; hpLeft: number } | null = null): BoardRow[] {
+  const rows = NAMES.map((name, i) => ({ rank: i + 1, name, score: i < 8 ? 2210 - i * 97 : 340 - i * 10, won: i < 8, turns: 6 + i, hpLeft: i < 8 ? 20 - i : 0, me: false }));
+  if (me) rows.splice(2, 1, { rank: 3, ...me, me: true });
   return rows;
 }
 
@@ -43,7 +44,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
     me: { loggedIn, username: loggedIn ? 'you_player' : null, streak, best: 9 },
     run: loggedIn && (run.log.picks.length || finish) ? run.log : null,
     finish,
-    board: board(finish ? { name: 'you_player', score: finish.score.total } : null),
+    board: board(finish && run.result ? { name: 'you_player', score: finish.score.total, won: run.result.won, turns: run.result.turns, hpLeft: run.result.hpLeft } : null),
     players: finish ? 41 : 40,
   });
 
@@ -69,7 +70,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
   await page.route('**/api/share', async (route) => {
     if (!finish || !run.result) return json(route, { ok: false, code: 'bad', error: 'no run' }, 400);
     finish = { ...finish, shared: true };
-    return json(route, { ok: true, text: shareText(rival, run.result, finish.score.total, DATE) });
+    return json(route, { ok: true, text: shareText(rival, run.result, finish.score.total, DATE, 'you_player') });
   });
 
   return {

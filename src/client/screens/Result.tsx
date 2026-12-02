@@ -7,6 +7,7 @@ import type { BoardRow, DayState } from '../../shared/api';
 import { fighterName } from '../../shared/daily/rival';
 import { formatScore, scoreRun, type Score } from '../../shared/daily/score';
 import { shareText } from '../../shared/daily/share';
+import { SCORE } from '../../shared/daily/tuning';
 import { api, FRIENDLY, isFail } from '../api';
 import { Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
@@ -66,7 +67,13 @@ export function Result({
     };
   }, [ranked, day]);
 
-  const preview = result && score ? shareText(day.rival, result, score.total, day.date) : null;
+  const preview = result && score && day.me.username ? shareText(day.rival, result, score.total, day.date, day.me.username) : null;
+  // Read once on mount: the hours until the next daily post, for the "come back" line.
+  const [hoursLeft] = useState(() => {
+    const now = new Date();
+    const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    return Math.max(1, Math.ceil((midnight - now.getTime()) / 3_600_000));
+  });
 
   async function share() {
     setSharing(true);
@@ -78,10 +85,13 @@ export function Result({
   }
 
   const rival = fighterName(day.rival.fighter);
+  const next = nextStep({ won, rival, rivalHp: run.rival?.hp ?? null, rivalMax: run.rival?.maxHp ?? null, isToday: day.isToday, streak: ranked ? (finish?.streak ?? 0) : 0, hoursLeft });
 
   return (
     <div className="screen fade-in">
       <Header day={day} mode={mode} streak={finish?.streak} />
+      {/* The one result card: it takes the free height and spreads its sections through it. */}
+      <div className="panel grow" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 8, padding: '10px 12px' }}>
       <div className="center" style={{ gap: 4 }}>
         <Portrait fighter={day.rival.fighter} size={64} />
         <h1 className="display pop-in" style={{ fontSize: 38, margin: 0, color: won ? 'var(--hud-gold)' : 'var(--hud-text)' }}>
@@ -120,8 +130,8 @@ export function Result({
         ))}
       </div>
 
-      {/* Sized to its content (scrolling when the screen is short); the spacer below takes the rest. */}
-      <div data-scrolls className="panel" style={{ flex: '0 1 auto', minHeight: 0, padding: '8px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+      {/* Sized to its content, scrolling inside when the screen is short. */}
+      <div data-scrolls style={{ flex: '0 1 auto', minHeight: 0, padding: '8px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', background: 'var(--hud-panel-2)', borderRadius: 12 }}>
         {tab === 'score' ? (
           <ScoreParts score={score} />
         ) : board ? (
@@ -132,7 +142,11 @@ export function Result({
           </div>
         )}
       </div>
-      <div className="grow" />
+
+      <p className="gold" style={{ margin: 0, fontSize: 15, lineHeight: 1.3, textAlign: 'center' }}>
+        {next}
+      </p>
+      </div>
 
       {ranked && finish && preview && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -141,7 +155,7 @@ export function Result({
           </button>
           {!shared && (
             <span className="hint" style={{ fontSize: 13 }}>
-              Posts as you: "{preview}"
+              Posts your result as a comment: "{preview}"
             </span>
           )}
         </div>
@@ -163,6 +177,15 @@ export function Result({
       </button>
     </div>
   );
+}
+
+/** One specific, encouraging next step under the score. */
+function nextStep(o: { won: boolean; rival: string; rivalHp: number | null; rivalMax: number | null; isToday: boolean; streak: number; hoursLeft: number }): string {
+  const when = o.isToday ? `A new rival arrives at midnight UTC, in about ${o.hoursLeft} hour${o.hoursLeft === 1 ? '' : 's'}.` : "Today's duel is in the newest post.";
+  if (o.won) return o.streak > 1 ? `${when} Come back to make it ${o.streak + 1} days in a row.` : when;
+  // "Only N left" is encouraging only when it was close: a third of its health or less.
+  const close = o.rivalHp !== null && o.rivalMax !== null && o.rivalHp > 0 && o.rivalHp * 3 <= o.rivalMax ? `The ${o.rival} had only ${o.rivalHp} health left. ` : '';
+  return `${close}Try a practice rematch to learn its hand. ${when}`;
 }
 
 function ScoreParts({ score }: { score: Score | null }) {
@@ -208,7 +231,7 @@ function Board({ rows, players }: { rows: BoardRow[]; players: number }) {
             u/{r.name}
             <span className="dim" style={{ fontSize: 13 }}>
               {' '}
-              {r.won ? `won in ${r.turns}` : 'lost'}
+              {r.won ? `won in ${r.turns} turn${r.turns === 1 ? '' : 's'}` : `lost, dealt ${Math.round(r.score / SCORE.perDamageOnLoss)}`}
             </span>
           </span>
           <strong>{formatScore(r.score)}</strong>
