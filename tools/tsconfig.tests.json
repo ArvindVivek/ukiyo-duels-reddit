@@ -9,5 +9,5 @@
   },
   "include": ["../tests/**/*", "../vitest.config.ts", "../vitest.sim.config.ts"],
   "exclude": [],
-  "references": [{ "path": "./tsconfig.shared.json" }, { "path": "./tsconfig.server.json" }]
+  "references": [{ "path": "./tsconfig.shared.json" }, { "path": "./tsconfig.server.json" }, { "path": "./tsconfig.client.json" }]
 }

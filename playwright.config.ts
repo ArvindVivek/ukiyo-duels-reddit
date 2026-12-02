@@ -1,0 +1,17 @@
+import { defineConfig } from '@playwright/test';
+
+// The built client against a mocked /api (tests/e2e/mockApi.ts), at a phone, a small phone and a
+// desktop size. Run `npm run build` first; `npm run test:e2e` does both.
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 90_000,
+  fullyParallel: true,
+  reporter: 'list',
+  use: { baseURL: 'http://localhost:4317' },
+  webServer: { command: 'node tests/e2e/serve.mjs', port: 4317, reuseExistingServer: true },
+  projects: [
+    { name: 'phone', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true } },
+    { name: 'small', use: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true } },
+    { name: 'desktop', use: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } },
+  ],
+});

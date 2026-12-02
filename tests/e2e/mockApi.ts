@@ -1,0 +1,81 @@
+// A stand-in for the Devvit server: the same shared rules (src/shared/daily) behind page.route, so
+// the client plays a real, server-checked run without Reddit.
+import type { Page, Route } from '@playwright/test';
+import type { BoardRow, DayState, Finish } from '../../src/shared/api';
+import { daySeed, dayNumber } from '../../src/shared/daily/day';
+import { communityRival, fallbackRival } from '../../src/shared/daily/rival';
+import { pickCard, playTurn, startRun, type Run } from '../../src/shared/daily/run';
+import { scoreRun } from '../../src/shared/daily/score';
+import { shareText } from '../../src/shared/daily/share';
+
+export const DATE = '2026-12-07';
+
+const NAMES = ['kintsugi_kat', 'paper_lantern', 'roninrun', 'mochi_mauler', 'tidepool_tea', 'inkstone', 'koi_counter', 'ash_and_ember', 'sleepy_shogun', 'foxfire88'];
+
+export function board(me: { name: string; score: number } | null = null): BoardRow[] {
+  const rows = NAMES.map((name, i) => ({ rank: i + 1, name, score: 2210 - i * 97, won: i < 8, turns: 6 + i, hpLeft: 20 - i, me: false }));
+  if (me) rows.splice(2, 1, { rank: 3, name: me.name, score: me.score, won: true, turns: 7, hpLeft: 14, me: true });
+  return rows;
+}
+
+export type MockOptions = { loggedIn?: boolean; community?: boolean; finished?: boolean; streak?: number };
+
+export async function mockApi(page: Page, opts: MockOptions = {}) {
+  const { loggedIn = true, community = true, streak = 4 } = opts;
+  const seed = daySeed(DATE);
+  const rival = community ? communityRival(seed, fallbackRival(daySeed('2026-12-06')).hand, 'kintsugi_kat', '2026-12-06') : fallbackRival(seed);
+  let run: Run = startRun(seed, rival.hand);
+  let finish: Finish | null = null;
+
+  if (opts.finished) {
+    // A finished run: draft the first card each round, then Attack until it ends.
+    for (let i = 0; i < 6; i++) pickCard(run, 0);
+    while (!run.result) playTurn(run, { kind: 'strike' });
+    finish = { score: scoreRun(run.result), rank: 3, of: 41, streak, shared: false };
+  }
+
+  const state = (): DayState => ({
+    date: DATE,
+    dayNumber: dayNumber(DATE),
+    isToday: true,
+    seed,
+    rival,
+    me: { loggedIn, username: loggedIn ? 'you_player' : null, streak, best: 9 },
+    run: loggedIn && (run.log.picks.length || finish) ? run.log : null,
+    finish,
+    board: board(finish ? { name: 'you_player', score: finish.score.total } : null),
+    players: finish ? 41 : 40,
+  });
+
+  const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+  await page.route('**/api/state', (route) => json(route, state()));
+  await page.route('**/api/pick', async (route) => {
+    const body = route.request().postDataJSON() as { round: number; choice: number };
+    if (!loggedIn) return json(route, { ok: false, code: 'login', error: 'login' }, 401);
+    if (body.round !== run.log.picks.length) return json(route, { ok: false, code: 'conflict', error: 'round' }, 409);
+    const error = pickCard(run, body.choice);
+    if (error) return json(route, { ok: false, code: 'bad', error }, 400);
+    return json(route, { ok: true, log: run.log });
+  });
+  await page.route('**/api/turn', async (route) => {
+    const body = route.request().postDataJSON() as { turn: number; action: never };
+    if (body.turn !== run.turn) return json(route, { ok: false, code: 'conflict', error: 'turn' }, 409);
+    const r = playTurn(run, body.action);
+    if ('error' in r) return json(route, { ok: false, code: 'bad', error: r.error }, 400);
+    if (run.result) finish = { score: scoreRun(run.result), rank: 3, of: 41, streak: streak + 1, shared: false };
+    return json(route, { ok: true, log: run.log, rival: r.rival, finish });
+  });
+  await page.route('**/api/share', async (route) => {
+    if (!finish || !run.result) return json(route, { ok: false, code: 'bad', error: 'no run' }, 400);
+    finish = { ...finish, shared: true };
+    return json(route, { ok: true, text: shareText(rival, run.result, finish.score.total, DATE) });
+  });
+
+  return {
+    reset: () => {
+      run = startRun(seed, rival.hand);
+      finish = null;
+    },
+  };
+}
