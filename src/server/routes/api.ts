@@ -1,93 +1,75 @@
-import { Hono } from 'hono';
-import { context, redis, reddit } from '@devvit/web/server';
-import type {
-  DecrementResponse,
-  IncrementResponse,
-  InitResponse,
-} from '../../shared/api';
-
-type ErrorResponse = {
-  status: 'error';
-  message: string;
-};
+import { Hono, type Context } from 'hono';
+import { context, reddit } from '@devvit/web/server';
+import type { ApiError, PickResponse, ShareResponse, TurnResponse } from '../../shared/api';
+import { isDate } from '../../shared/daily/day';
+import { deps } from '../core/deps';
+import { loadState, pick, playableDate, share, today, turn, type Viewer } from '../core/game';
 
 export const api = new Hono();
 
-api.get('/init', async (c) => {
-  const { postId } = context;
+async function viewer(): Promise<Viewer> {
+  const userId = context.userId;
+  if (!userId) return null;
+  const username = context.username ?? (await reddit.getCurrentUsername()) ?? 'player';
+  return { userId, username };
+}
 
-  if (!postId) {
-    console.error('API Init Error: postId not found in devvit context');
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required but missing from context',
-      },
-      400
-    );
-  }
+/** The day this post plays: its postData date, else today (posts made outside the daily job). */
+function postDate(): string {
+  const d = (context.postData as { date?: unknown } | undefined)?.date;
+  return isDate(d) && playableDate(deps, d) ? d : today(deps);
+}
 
+async function body(c: Context): Promise<Record<string, unknown>> {
   try {
-    const [count, username] = await Promise.all([
-      redis.get('count'),
-      reddit.getCurrentUsername(),
-    ]);
+    const b: unknown = await c.req.json();
+    return b && typeof b === 'object' ? (b as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
 
-    return c.json<InitResponse>({
-      type: 'init',
-      postId: postId,
-      count: count ? parseInt(count) : 0,
-      username: username ?? 'anonymous',
-    });
-  } catch (error) {
-    console.error(`API Init Error for post ${postId}:`, error);
-    let errorMessage = 'Unknown error during initialization';
-    if (error instanceof Error) {
-      errorMessage = `Initialization failed: ${error.message}`;
-    }
-    return c.json<ErrorResponse>(
-      { status: 'error', message: errorMessage },
-      400
-    );
+function reply(c: Context, r: PickResponse | TurnResponse | ShareResponse | ApiError) {
+  if (r.ok) return c.json(r, 200);
+  console.error(`api ${c.req.path}: ${r.error}`);
+  const status = r.code === 'login' ? 401 : r.code === 'conflict' ? 409 : r.code === 'server' ? 500 : 400;
+  // Users see the themed message the client picks for the code; details stay in the log.
+  return c.json<ApiError>(r.code === 'server' ? { ...r, error: 'server error' } : r, status);
+}
+
+function crash(c: Context, e: unknown) {
+  console.error(`api ${c.req.path} failed`, e);
+  return c.json<ApiError>({ ok: false, code: 'server', error: 'server error' }, 500);
+}
+
+api.get('/state', async (c) => {
+  try {
+    return c.json(await loadState(deps, postDate(), await viewer()));
+  } catch (e) {
+    return crash(c, e);
   }
 });
 
-api.post('/increment', async (c) => {
-  const { postId } = context;
-  if (!postId) {
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required',
-      },
-      400
-    );
+api.post('/pick', async (c) => {
+  try {
+    return reply(c, await pick(deps, await viewer(), await body(c)));
+  } catch (e) {
+    return crash(c, e);
   }
-
-  const count = await redis.incrBy('count', 1);
-  return c.json<IncrementResponse>({
-    count,
-    postId,
-    type: 'increment',
-  });
 });
 
-api.post('/decrement', async (c) => {
-  const { postId } = context;
-  if (!postId) {
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required',
-      },
-      400
-    );
+api.post('/turn', async (c) => {
+  try {
+    return reply(c, await turn(deps, await viewer(), await body(c)));
+  } catch (e) {
+    return crash(c, e);
   }
+});
 
-  const count = await redis.incrBy('count', -1);
-  return c.json<DecrementResponse>({
-    count,
-    postId,
-    type: 'decrement',
-  });
+api.post('/share', async (c) => {
+  try {
+    return reply(c, await share(deps, await viewer(), await body(c), context.postId ?? null));
+  } catch (e) {
+    return crash(c, e);
+  }
 });
