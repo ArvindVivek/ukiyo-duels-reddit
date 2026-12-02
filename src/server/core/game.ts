@@ -267,7 +267,7 @@ export async function share(
   const rec = await loadRun(deps, date, viewer.userId);
   const entry = parse<Entry>(await deps.redis.hGet(k.entry(date), viewer.userId));
   if (!entry) return fail('bad', 'Finish the duel first.');
-  const text = shareText(await getRival(deps, date), entry, entry.score, date);
+  const text = shareText(await getRival(deps, date), entry, entry.score, date, viewer.username);
   if (rec.shared) return { ok: true, text };
   let thread = await deps.redis.hGet(k.day(date), 'thread');
   if (!thread) {

@@ -211,7 +211,7 @@ describe('share to comments', () => {
     expect(await share(deps, v, { date: D1 }, 't3_post1')).toMatchObject({ ok: true });
     expect(platform.log.replies).toHaveLength(1);
     expect(platform.log.replies[0].thread).toBe('t1_thread1');
-    expect(platform.log.replies[0].text).toMatch(/(Beat|Lost to) the .+ Score [\d,]+\. Day 1$/);
+    expect(platform.log.replies[0].text).toMatch(/^u\/\S+ (beat|lost to) the .+ Score [\d,]+\. Day 1$/);
     expect((await loadState(deps, D1, v)).finish?.shared).toBe(true);
   });
 });
