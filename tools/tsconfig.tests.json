@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/types/tests",
+    "tsBuildInfoFile": "../dist/types/tests/tsconfig.tsbuildinfo",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "rootDir": ".."
+  },
+  "include": ["../tests/**/*", "../vitest.config.ts", "../vitest.sim.config.ts"],
+  "exclude": [],
+  "references": [{ "path": "./tsconfig.shared.json" }, { "path": "./tsconfig.server.json" }]
+}

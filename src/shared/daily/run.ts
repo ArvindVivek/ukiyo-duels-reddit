@@ -1,0 +1,161 @@
+// One player's daily run: six draft picks, then a duel against Today's Rival. Every step is a pure
+// function of the day's seed, the rival's hand and the player's own choices, so the server stores
+// only those choices (a few bytes) and both sides rebuild the same state by replaying them.
+import { applyDraftPick, createDraft, draftHands, isDraftDone, offerFor, type DraftState } from '../engine/draft';
+import { tournamentKit } from '../engine/kit';
+import { chooseAction } from '../engine/policy';
+import { seededRng, turnRng } from '../engine/rng';
+import type { CardId } from '../engine/types';
+import {
+  isLegal,
+  MAX_TURNS,
+  newFighter,
+  resolveTurn,
+  type BattleAction,
+  type FighterState,
+  type TurnOutcome,
+} from '../engine/turns';
+import { RIVAL_LOOKAHEAD, RIVAL_TEMPERATURE } from './tuning';
+
+export const YOU = 'you';
+export const RIVAL = 'rival';
+
+export type RunLog = { picks: number[]; actions: BattleAction[] };
+
+export type RunResult = { won: boolean; turns: number; hpLeft: number; dealt: number };
+
+export type Run = {
+  seed: string;
+  /** Seeds the dice and the rival's choices; the daily run uses `<seed>:fight`, practice a random one. */
+  fightSeed: string;
+  rivalHand: CardId[];
+  draft: DraftState;
+  you: FighterState | null;
+  rival: FighterState | null;
+  /** The number of the next turn to play (1-based). */
+  turn: number;
+  log: RunLog;
+  outcomes: TurnOutcome[];
+  result: RunResult | null;
+};
+
+export type Phase = 'draft' | 'fight' | 'over';
+
+export function phaseOf(run: Run): Phase {
+  if (!isDraftDone(run.draft)) return 'draft';
+  return run.result ? 'over' : 'fight';
+}
+
+export function dailyFightSeed(seed: string): string {
+  return `${seed}:fight`;
+}
+
+export function startRun(seed: string, rivalHand: CardId[], fightSeed = dailyFightSeed(seed)): Run {
+  return {
+    seed,
+    fightSeed,
+    rivalHand: [...rivalHand],
+    draft: createDraft('pick3', seed),
+    you: null,
+    rival: null,
+    turn: 1,
+    log: { picks: [], actions: [] },
+    outcomes: [],
+    result: null,
+  };
+}
+
+/** The three cards on offer this round (empty once the draft is done). */
+export function currentOffer(run: Run): CardId[] {
+  return offerFor(run.draft, 'a');
+}
+
+/** The player's picks so far, in hand order. */
+export function pickedHand(run: Run): CardId[] {
+  return draftHands(run.draft).a.flatMap((c) => (c ? [c.id] : []));
+}
+
+/** Seat b never drafts here: its picks are filled with 0 so the engine's rounds advance. */
+export function pickCard(run: Run, choice: number): string | null {
+  if (isDraftDone(run.draft)) return 'the draft is over';
+  const mine = applyDraftPick(run.draft, 'a', choice);
+  if (mine.error) return mine.error;
+  run.draft = applyDraftPick(mine.draft, 'b', 0).draft;
+  run.log.picks.push(choice);
+  if (isDraftDone(run.draft)) {
+    run.you = newFighter(YOU, 'You', tournamentKit(pickedHand(run)));
+    run.rival = newFighter(RIVAL, 'Rival', tournamentKit(run.rivalHand));
+  }
+  return null;
+}
+
+/** The rival's move for the coming turn: seeded, so the server and a replay always agree. */
+export function rivalAction(run: Run): BattleAction {
+  if (!run.you || !run.rival) throw new Error('rivalAction before the fight');
+  const rng = seededRng(run.fightSeed, 'rival', run.turn);
+  return chooseAction(run.rival, run.you, rng, RIVAL_TEMPERATURE, RIVAL_LOOKAHEAD);
+}
+
+export type ActResult = { outcome: TurnOutcome; rival: BattleAction } | { error: string };
+
+export function playTurn(run: Run, action: BattleAction): ActResult {
+  if (!run.you || !run.rival) return { error: 'the draft is not done' };
+  if (run.result) return { error: 'the duel is over' };
+  if (!isAction(action) || !isLegal(run.you, action)) return { error: 'that move is not ready' };
+  const move: BattleAction = action.kind === 'card' ? { kind: 'card', slot: action.slot } : { kind: action.kind };
+  const rival = rivalAction(run);
+  const outcome = resolveTurn(run.you, run.rival, move, rival, turnRng(run.fightSeed, run.turn), run.turn);
+  run.log.actions.push(move);
+  run.outcomes.push(outcome);
+  if (outcome.over) {
+    run.result = {
+      won: outcome.winnerId === YOU,
+      turns: run.turn,
+      hpLeft: Math.max(0, run.you.hp),
+      dealt: run.you.dealt ?? 0,
+    };
+  }
+  run.turn += 1;
+  return { outcome, rival };
+}
+
+/** Rebuilds a run from its log; `error` names the first step that did not apply. */
+export function replayRun(
+  seed: string,
+  rivalHand: CardId[],
+  log: RunLog,
+  fightSeed = dailyFightSeed(seed),
+): { run: Run; error?: string } {
+  const run = startRun(seed, rivalHand, fightSeed);
+  for (const choice of log.picks) {
+    const error = pickCard(run, choice);
+    if (error) return { run, error };
+  }
+  for (const action of log.actions) {
+    const r = playTurn(run, action);
+    if ('error' in r) return { run, error: r.error };
+  }
+  return { run };
+}
+
+/** A well-formed action from the network (shape only; legality is the engine's call). */
+export function isAction(a: unknown): a is BattleAction {
+  if (!a || typeof a !== 'object') return false;
+  const { kind, slot } = a as { kind?: unknown; slot?: unknown };
+  if (kind === 'card') return typeof slot === 'number' && Number.isInteger(slot) && slot >= 0 && slot < 6;
+  return kind === 'strike' || kind === 'guard' || kind === 'tend' || kind === 'gamble';
+}
+
+/** A well-formed log from the network or Redis. */
+export function isRunLog(raw: unknown): raw is RunLog {
+  if (!raw || typeof raw !== 'object') return false;
+  const { picks, actions } = raw as { picks?: unknown; actions?: unknown };
+  return (
+    Array.isArray(picks) &&
+    picks.length <= 6 &&
+    picks.every((p) => Number.isInteger(p)) &&
+    Array.isArray(actions) &&
+    actions.length <= MAX_TURNS &&
+    actions.every(isAction)
+  );
+}
