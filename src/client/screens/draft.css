@@ -589,3 +589,15 @@
 .dr[data-layout='wide'] .dr-cta > * {
   max-width: 520px;
 }
+
+/* Full screen (1080p and up): the words grow with the room so the draft never looks sparse. */
+@media (min-width: 1600px) and (min-height: 950px) {
+  .dr[data-layout='wide'] .dr-round-names { font-size: 18px; }
+  .dr[data-layout='wide'] .dr-opt-name { font-size: 30px; }
+  .dr[data-layout='wide'] .dr-stat { font-size: 15px; padding: 3px 10px; }
+  .dr[data-layout='wide'] .dr-stat svg { width: 15px; height: 15px; }
+  .dr[data-layout='wide'] .dr-effect { font-size: 18px; }
+  .dr[data-layout='wide'] .dr-bonus { font-size: 16px; }
+  .dr[data-layout='wide'] .dr-line { font-size: 18px; }
+  .dr[data-layout='wide'] .dr-hand-name { font-size: 18px; }
+}

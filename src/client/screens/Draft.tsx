@@ -96,13 +96,18 @@ export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap:
         );
       });
     };
-    setPeek(null);
-    if (chooser === 'rival') {
-      setStage('think');
-      timers.push(window.setTimeout(land, THINK_MS));
-    } else {
-      land();
-    }
+    // Started from a timer, not the effect body, so the state changes never cascade a render.
+    const begin = () => {
+      if (!live) return;
+      setPeek(null);
+      if (chooser === 'rival') {
+        setStage('think');
+        timers.push(window.setTimeout(land, THINK_MS));
+      } else {
+        land();
+      }
+    };
+    timers.push(window.setTimeout(begin, 0));
     return () => {
       live = false;
       timers.forEach((t) => window.clearTimeout(t));
