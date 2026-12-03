@@ -1,18 +1,20 @@
-// The duel. The 3D stage fills the screen behind a HUD in three bands that never overlap: the
-// rival on top (health and their six cards), the stage window in the middle (the played cards,
-// floating numbers and big titles), and you at the bottom (a caption band, your cards, the four
-// moves, and Play). Each turn is the stage director's cue plan on one clock (stage/clock.ts): the
-// 3D fighters and this HUD both read it, so a number pops as the blow lands. Every turn has Skip.
+// The duel. The 3D stage fills the screen behind a HUD in four bands that never overlap (laid out
+// in docs/UI-REDESIGN.md): health on top (you left, the rival right, the turn between) with the
+// rival's six cards hanging under their bar; the stage window in the middle (the played cards,
+// floating numbers and big titles); the action bar (what is picked or what just happened, and the
+// one main button: Play, or Skip while a turn plays); and your hand at the bottom (four cards, two
+// abilities, the four moves). Each turn is the stage director's cue plan on one clock
+// (stage/clock.ts): the 3D fighters and this HUD both read it, so a number pops as the blow lands.
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { FastForward, Play } from 'lucide-react';
+import { FastForward, Hourglass, Play } from 'lucide-react';
 import type { DayState } from '../../shared/api';
 import { fighterName } from '../../shared/daily/rival';
 import { pickedHand, RIVAL, rivalHand as rivalHandOf, YOU } from '../../shared/daily/run';
-import type { BattleAction } from '../../shared/engine/turns';
+import { MAX_TURNS, type BattleAction } from '../../shared/engine/turns';
 import { Card, CardBack } from '../card/Card';
-import { cardFace, facePlayable, kindOf, MOVES, moveFace, type CardFace, type CardState } from '../card/cardModel';
+import { cardFace, facePlayable, kindOf, luckyLine, MOVES, moveFace, type CardFace, type CardState } from '../card/cardModel';
 import { Glyph } from '../card/Glyph';
-import { handCard, handFaces } from '../faces';
+import { effectExtras, handCard, handFaces, powerLine, waitLine } from '../faces';
 import { useLayout } from '../layout';
 import { HpBar, Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
@@ -30,6 +32,13 @@ const STAGE_WAIT_MS = 10000;
 
 /** The clock's real time, read only in handlers and callbacks. */
 const now = () => performance.now();
+
+/**
+ * The shake a hit gives a portrait. Each hit swaps between two same-looking animations (index.css),
+ * which restarts the shake without remounting the portrait: a remount would blink its picture back
+ * to the placeholder on every hit.
+ */
+const shakeClass = (hits: number) => (hits > 0 ? (hits % 2 === 1 ? 'shake' : 'shake shake-again') : undefined);
 
 /** How long the knockout's last frame holds before the result screen, unless skipped. */
 const END_HOLD_MS = 900;
@@ -69,20 +78,7 @@ function pickQuality(): Quality {
   return cores >= 6 ? 'high' : 'medium';
 }
 
-/** A hand card with its whole name under it (wrapping, never cut off). */
-function Choice({ face, state, onTap }: { face: CardFace; state: CardState; onTap: () => void }) {
-  const off = state === 'resting' || state === 'disabled';
-  return (
-    <div className="choice cs-hand" data-face={face.key} data-off={off ? '' : undefined}>
-      <Card face={face} size="hand" state={state} onTap={onTap} />
-      <span className="choice-name" aria-hidden="true">
-        {face.name}
-      </span>
-    </div>
-  );
-}
-
-/** One of the four always-there moves: a compact button in its kind's color. */
+/** One of the four always-there moves: a button in its kind's color, its number big beside its name. */
 function MoveChip({ face, state, onTap }: { face: CardFace; state: CardState; onTap: () => void }) {
   return (
     <button
@@ -95,12 +91,53 @@ function MoveChip({ face, state, onTap }: { face: CardFace; state: CardState; on
       aria-label={`${face.name}. ${face.preview}`}
       onClick={onTap}
     >
-      <span className="move-chip-top">
-        <Glyph kind={face.glyph} className="move-chip-glyph" />
-        {face.value !== null && <span className="move-chip-num">{face.value}</span>}
-      </span>
+      <Glyph kind={face.glyph} className="move-chip-glyph" />
       <span className="move-chip-name">{face.spent ? 'Used' : face.name}</span>
+      {face.value !== null && <span className="move-chip-num">{face.value}</span>}
     </button>
+  );
+}
+
+/** Where a card stands right now, in a few words: the chip beside its power in the read-out. */
+function standing(face: CardFace, move: boolean): { text: string; tone: 'ok' | 'wait' | 'off' } {
+  if (face.spent) return { text: 'Used', tone: 'off' };
+  if (face.passive) return { text: 'Always on', tone: 'ok' };
+  if (face.frozen) return { text: 'Frozen this turn', tone: 'wait' };
+  if (face.rest > 0) return { text: `Ready in ${face.rest} turn${face.rest === 1 ? '' : 's'}`, tone: 'wait' };
+  if (move && face.value !== null) return { text: 'Always ready', tone: 'ok' };
+  if (face.value !== null && face.restTotal > 0) return { text: `Then ${waitLine(face).toLowerCase()}`, tone: 'ok' };
+  return { text: waitLine(face), tone: 'ok' };
+}
+
+/**
+ * The read-out of one card or move in the action bar: its name, its number and its wait as chips,
+ * then what else it does. `live` is the card as it stands now (resting, used); `fresh` is the same
+ * card untouched, so a resting card still says what it does. A rival's card reads in the same rows
+ * as yours, so the bar keeps its height: its name takes the rival's color, the action button says
+ * "Their card", and `theirs` names the owner for a screen reader.
+ */
+function ReadOut({ live, fresh, move, theirs }: { live: CardFace; fresh: CardFace; move: boolean; theirs: string | null }) {
+  const power = powerLine(live);
+  const stand = standing(live, move);
+  const detail = live.key === 'gamble' ? `${luckyLine().replace(/^Once a fight\. /, '')}.` : move ? null : effectExtras(fresh);
+  return (
+    <div className="duel-caption duel-read" data-theirs={theirs ? '' : undefined}>
+      <div className="duel-read-head">
+        {theirs && <span className="sr-only">{theirs}: </span>}
+        <strong className="duel-read-name">{live.name}</strong>
+        {power && (
+          <span className="duel-read-chip" data-kind={kindOf(live.glyph)}>
+            {power}
+          </span>
+        )}
+        <span className="duel-read-chip" data-tone={stand.tone}>
+          {stand.tone === 'wait' && <Hourglass aria-hidden="true" />}
+          {stand.text}
+        </span>
+      </div>
+      {detail && <p className="duel-read-detail">{detail}</p>}
+      {!move && fresh.gildedText && <p className="duel-read-detail duel-read-bonus">Bonus: {fresh.gildedText}</p>}
+    </div>
   );
 }
 
@@ -190,6 +227,8 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const arena = useMemo(() => arenaFor(day.date), [day.date]);
 
   const [lifted, setLifted] = useState<string | null>(null);
+  // One of the rival's cards being read (a tap on its tile). Reading one puts your own pick down.
+  const [peek, setPeek] = useState<string | null>(null);
   const [showing, setShowing] = useState<Showing | null>(null);
   const [clear, setClear] = useState<StageWindow | undefined>(undefined);
   // Marks the clock has passed, read each frame: the reveal tucking aside, the letterbox, a title's end.
@@ -264,9 +303,13 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
     const off = pb.onDone(() => {
       void showing.settled.then(() => {
         if (!live) return;
-        const wait = !showing.intro && run.result && !skipped.current ? END_HOLD_MS : 0;
+        const last = !showing.intro && !!run.result;
+        const wait = last && !skipped.current ? END_HOLD_MS : 0;
         window.setTimeout(() => {
           if (!live) return;
+          // The last turn stays up (its caption, the hands dimmed) until the result takes over.
+          // Clearing it first put "Pick a move" back for a frame in a duel that was already over.
+          if (last) return onOver();
           setShowing((cur) => (cur === showing ? null : cur));
           setMarks({ tucked: false, cinema: false, titleOn: false });
         }, wait);
@@ -278,9 +321,9 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
       window.clearTimeout(watchdog);
       off();
     };
-  }, [showing, run.result]);
+  }, [showing, run.result, onOver]);
 
-  // The duel is over once the last turn has played out and the server has the run.
+  // A duel opened already finished (nothing left to play out) goes straight to its result.
   useEffect(() => {
     if (!showing && run.result) onOver();
   }, [showing, run.result, onOver]);
@@ -296,8 +339,10 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
 
   const moves = MOVES.map((k) => moveFace(k, you));
   const hand = handFaces(mine, you);
+  const theirs = handFaces(rivalHand, rival);
   const all = [...moves, ...hand];
   const sel = all.find((f) => f.key === lifted) ?? null;
+  const peeked = theirs.find((f) => f.key === peek) ?? null;
   const ready = (f: CardFace) => facePlayable(f, you);
   const canPlay = !turnOn && !snap.busy && !run.result && !!sel && ready(sel);
 
@@ -308,6 +353,7 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
     if (!r) return;
     skipped.current = false;
     setLifted(null);
+    setPeek(null);
     const rivalAct = r.played.outcome.events.find((e) => e.kind === 'played' && e.by === RIVAL);
     const rivalSlot = rivalAct?.kind === 'played' ? rivalAct.slot : undefined;
     const tiles = tilesRef.current;
@@ -329,10 +375,18 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
 
   const tap = (f: CardFace) => {
     if (turnOn) return;
+    setPeek(null);
     if (lifted === f.key && ready(f)) play();
     else setLifted(f.key);
   };
+  const tapTheirs = (f: CardFace) => {
+    if (turnOn) return;
+    setLifted(null);
+    setPeek((p) => (p === f.key ? null : f.key));
+  };
   const stateOf = (f: CardFace): CardState => (f.key === lifted ? 'lifted' : f.rest > 0 ? 'resting' : ready(f) ? 'ready' : 'disabled');
+  /** The same card untouched (no rest, not used), so a resting card's read-out still says what it does. */
+  const freshOf = (f: CardFace, ids: typeof mine): CardFace => handFaces(ids).find((x) => x.key === f.key) ?? f;
 
   const hpOf = (side: Side) => {
     const id = side === 'near' ? YOU : RIVAL;
@@ -351,7 +405,9 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const turnNo = turnOn ? run.turn - 1 : run.turn;
   const caption = turnOn ? hud.caption : null;
   const title = hud.title && marks.titleOn ? hud.title : null;
-  const wide = layout.mode === 'wide';
+  const roomy = layout.mode !== 'phone';
+  const portrait = roomy ? 48 : 40;
+  const guest = snap.mode === 'practice' ? 'Practice' : snap.mode === 'guest' ? 'Guest' : null;
 
   return (
     <div ref={rootRef} className="screen duel" data-layout={layout.mode} data-cinema={marks.cinema ? '' : undefined} data-playing={turnOn ? '' : undefined}>
@@ -380,48 +436,48 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
         </div>
       </div>
 
-      {/* The rival, and you, on top. */}
-      <header className="duel-top" aria-label="Health">
-        <div className="duel-bars">
+      {/* Health: you on the left, the rival on the right, the turn between. The rival's cards hang
+          under the rival's bar, apart from your hand at the bottom. */}
+      <header className="duel-top">
+        <div className="duel-bars" role="group" aria-label="Health">
           <div className="duel-side" data-side="you">
-            <Portrait fighter={fighters.near.wanderer} size={wide ? 44 : 36} side="you" />
+            <span className={shakeClass(hud.hits.near)} style={{ display: 'inline-flex' }}>
+              <Portrait fighter={fighters.near.wanderer} size={portrait} side="you" />
+            </span>
             <div className="duel-side-text">
-              <span className="duel-who" style={{ color: '#8fbaff' }}>
-                You
-              </span>
-              <HpBar hp={hpOf('near')} max={you.maxHp} label="Your health" />
+              <span className="duel-who">You</span>
+              <HpBar hp={hpOf('near')} max={you.maxHp} label="Your health" side="you" />
             </div>
           </div>
-          <div className="duel-turn" aria-label={`Turn ${turnNo}`}>
+          <div className="duel-turn" aria-label={`Turn ${turnNo} of ${MAX_TURNS}${guest ? `. ${guest === 'Practice' ? 'Practice, not scored' : 'Guest, not saved'}` : ''}`}>
             <span className="duel-turn-word">Turn</span>
-            <span className="duel-turn-num">{turnNo}</span>
-            {snap.mode !== 'ranked' && (
-              <span className="duel-turn-word" title={snap.mode === 'practice' ? 'Practice, not scored' : 'Guest, not saved'}>
-                {snap.mode === 'practice' ? 'Practice' : 'Guest'}
-              </span>
-            )}
+            <span className="duel-turn-num">
+              {turnNo}
+              <small>/{MAX_TURNS}</small>
+            </span>
+            {guest && <span className="duel-turn-word duel-turn-mode">{guest}</span>}
           </div>
           <div className="duel-side" data-side="rival">
             <div className="duel-side-text">
-              <span className="duel-who" style={{ color: '#ff9a9c' }}>
-                The {rivalName}
-              </span>
-              <HpBar hp={hpOf('far')} max={rival.maxHp} label="Rival health" />
+              <span className="duel-who">The {rivalName}</span>
+              <HpBar hp={hpOf('far')} max={rival.maxHp} label="Rival health" side="rival" />
             </div>
-            <span key={`rh-${hud.hits.far}`} className={hud.hits.far > 0 ? 'shake' : undefined} style={{ display: 'inline-flex' }}>
-              <Portrait fighter={day.rival.fighter} size={wide ? 44 : 36} />
+            <span className={shakeClass(hud.hits.far)} style={{ display: 'inline-flex' }}>
+              <Portrait fighter={day.rival.fighter} size={portrait} />
             </span>
           </div>
         </div>
-        <div ref={tilesRef} className="duel-tiles" aria-label="Rival's cards" role="group">
-          <small className="duel-tiles-label" aria-hidden="true">
-            Their cards
-          </small>
-          {handFaces(rivalHand, rival).map((f) => (
-            <span key={f.key} data-slot={f.key} className="duel-tile">
-              <Card face={f} size="tile" state={f.rest > 0 ? 'resting' : 'ready'} />
-            </span>
-          ))}
+        <div className="duel-theirs">
+          <div ref={tilesRef} className="duel-tiles" aria-label="Rival's cards" role="group" inert={turnOn ? true : undefined}>
+            <small className="duel-tiles-label" aria-hidden="true">
+              Their cards
+            </small>
+            {theirs.map((f, i) => (
+              <span key={f.key} data-slot={f.key} className="duel-tile" data-ability={i >= 4 ? '' : undefined} data-on={peek === f.key ? '' : undefined}>
+                <Card face={f} size="tile" state={f.rest > 0 ? 'resting' : 'ready'} onTap={() => tapTheirs(f)} />
+              </span>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -429,11 +485,11 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
       <div ref={midRef} className="duel-mid">
         {!webgl && (
           <div className="duel-2d" aria-hidden="true">
-            <span key={`f-${hud.hits.far}`} className={`duel-2d-far${hud.hits.far > 0 ? ' shake' : ''}`}>
-              <Portrait fighter={day.rival.fighter} size={wide ? 120 : 88} />
+            <span className={`duel-2d-far ${shakeClass(hud.hits.far) ?? ''}`}>
+              <Portrait fighter={day.rival.fighter} size={roomy ? 120 : 88} />
             </span>
-            <span key={`n-${hud.hits.near}`} className={`duel-2d-near${hud.hits.near > 0 ? ' shake' : ''}`}>
-              <Portrait fighter={fighters.near.wanderer} size={wide ? 120 : 88} side="you" />
+            <span className={`duel-2d-near ${shakeClass(hud.hits.near) ?? ''}`}>
+              <Portrait fighter={fighters.near.wanderer} size={roomy ? 120 : 88} side="you" />
             </span>
           </div>
         )}
@@ -463,43 +519,28 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
         )}
       </div>
 
-      {/* The caption band: its own reserved strip, so a line never sits on a health bar or a button. */}
-      <div className="duel-band" aria-live="polite">
-        {caption ? (
-          <p key={caption.id} className="duel-caption pop-in">
-            {caption.text}
-          </p>
-        ) : !turnOn && !run.result ? (
-          <p className="duel-caption duel-caption-hint">{run.turn === 1 ? 'Pick a move. They pick at the same time, then both flip.' : sel ? sel.preview : 'Your move.'}</p>
-        ) : null}
-      </div>
-
-      {/* You: your cards, the four moves, and Play (Skip while a turn plays). */}
-      <footer className="duel-bottom">
-        <div className="duel-hand-row" inert={turnOn ? true : undefined}>
-          <div role="group" aria-label="Your cards" className="duel-hand">
-            {hand.map((f, i) => (
-              <div key={f.key} className="duel-hand-slot" data-ability={i >= 4 ? '' : undefined}>
-                <Choice face={f} state={stateOf(f)} onTap={() => tap(f)} />
-              </div>
-            ))}
-          </div>
-          <div role="group" aria-label="Moves" className="duel-moves">
-            {moves.map((f) => (
-              <MoveChip key={f.key} face={f} state={stateOf(f)} onTap={() => tap(f)} />
-            ))}
-          </div>
-        </div>
-        <div className="duel-act">
-          <div className="duel-info">
-            {turnOn ? (
-              <span className="dim">Turn {turnNo} is playing out.</span>
-            ) : sel ? (
-              <span>
-                <strong>{sel.name}</strong> <span className="dim">{sel.preview}</span>
-              </span>
+      {/* The action bar: its own reserved strip above your hand. On the left, what is picked or what
+          just happened; on the right, the one main button, always in the same place. */}
+      <div className="duel-band">
+        <div className="duel-plate" data-mode={turnOn ? 'turn' : sel ? 'read' : peeked ? 'theirs' : 'idle'}>
+          <div className="duel-plate-text" aria-live="polite">
+            {caption ? (
+              <p key={caption.id} className="duel-caption duel-say pop-in">
+                {caption.text}
+              </p>
+            ) : turnOn ? (
+              <p className="duel-caption duel-caption-hint">Turn {turnNo} is playing out.</p>
+            ) : run.result ? null : sel ? (
+              <ReadOut live={sel} fresh={freshOf(sel, mine)} move={sel.level === null} theirs={null} />
+            ) : peeked ? (
+              <ReadOut live={peeked} fresh={freshOf(peeked, rivalHand)} move={false} theirs={`The ${rivalName}'s card`} />
             ) : (
-              <span className="dim">Tap a move or card to read it, then play it.</span>
+              <div className="duel-caption duel-idle">
+                <strong className="duel-idle-title">Your turn</strong>
+                <p className="duel-caption-hint">
+                  {run.turn === 1 ? `Tap a card or a move to read it, then press Play. The ${rivalName} picks at the same time.` : 'Tap a card or a move to read it, then press Play.'}
+                </p>
+              </div>
             )}
           </div>
           {turnOn ? (
@@ -513,12 +554,41 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
                   <Play className="btn-icon" aria-hidden="true" /> Play
                 </>
               ) : sel ? (
-                'Not ready'
+                sel.spent ? 'Used' : sel.passive ? 'Plays itself' : 'Not ready'
+              ) : peeked ? (
+                'Their card'
               ) : (
                 'Pick a move'
               )}
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Your hand: four cards, two abilities, and the four moves that are always there. */}
+      <footer className="duel-bottom">
+        <div className="duel-hand-row" inert={turnOn ? true : undefined}>
+          <div role="group" aria-label="Your cards" className="duel-hand">
+            <div className="duel-cards">
+              {hand.slice(0, 4).map((f) => (
+                <span key={f.key} className="duel-hand-slot" data-face={f.key}>
+                  <Card face={f} size="hand" state={stateOf(f)} onTap={() => tap(f)} />
+                </span>
+              ))}
+            </div>
+            <div className="duel-abilities">
+              {hand.slice(4).map((f) => (
+                <span key={f.key} className="duel-hand-slot" data-face={f.key}>
+                  <Card face={f} size="hand" state={stateOf(f)} onTap={() => tap(f)} />
+                </span>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-label="Moves" className="duel-moves">
+            {moves.map((f) => (
+              <MoveChip key={f.key} face={f} state={stateOf(f)} onTap={() => tap(f)} />
+            ))}
+          </div>
         </div>
       </footer>
     </div>

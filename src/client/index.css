@@ -32,6 +32,9 @@
   --kind-luck-deep: #b97a12;
   --you: #3f8cff;
   --foe: #ef4f4f;
+  /* The two sides' colors as text on the dark HUD (both over 9:1 on --hud-bg). */
+  --you-text: #8fbaff;
+  --foe-text: #ff9a9c;
   --ink-line: #15100d;
   --skeleton: rgb(255 246 224 / 0.1);
   --font-duel-display: 'Lilita One';
@@ -143,11 +146,24 @@ body,
     box-shadow 80ms ease,
     filter 120ms ease;
 }
-.btn:active {
+/* Every button answers a press by sinking, and a pointer by brightening; a disabled one does neither. */
+.btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow:
     inset 0 -2px 0 rgb(0 0 0 / 0.25),
     0 1px 0 var(--ink-line);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+  .chip-btn:hover:not(:disabled) {
+    border-color: var(--hud-gold);
+    background: var(--hud-panel-2);
+  }
+  .move-chip:hover:not([data-state='disabled']) {
+    filter: brightness(1.12);
+  }
 }
 .btn:disabled {
   filter: grayscale(0.8) brightness(0.7);
@@ -191,6 +207,20 @@ body,
   color: var(--hud-text);
   font: 600 14px var(--font-duel-body), system-ui, sans-serif;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 80ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+}
+.chip-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  background: var(--hud-panel-2);
+}
+.chip-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .panel {
@@ -228,31 +258,6 @@ body,
    fit the middle band of a 360x640 phone. */
 .cs-reveal {
   --w: clamp(56px, min(25vw, 12.5dvh), 120px);
-}
-
-/* A duel choice: the card with its whole name under it, so a tile explains itself. */
-.choice {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-}
-/* The wrapper carries the card's size class too, so --w is known here. The longest names (15
-   letters, two words) wrap to two lines at this size; the box keeps two lines so the row is even. */
-.choice-name {
-  width: calc(var(--w) + 4px);
-  min-height: 2.3em;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--hud-text);
-  text-align: center;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-.choice[data-off] .choice-name {
-  color: var(--hud-dim);
 }
 
 /* The reveal: both picks flip in, the rival's a beat later and larger, with a red glow. */
@@ -405,6 +410,36 @@ body,
     0 1px 0 #000,
     0 0 3px #000;
 }
+/* A fighter's own bar (the duel): yours blue, the rival's red and draining toward its portrait on
+   the right. Low health keeps the side's color and pulses, so "low" never reads as "the rival". */
+.hp[data-side] {
+  height: var(--hp-h, 22px);
+  border-width: 3px;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.45);
+}
+.hp[data-side] .hp-num {
+  font-size: var(--hp-font, 14px);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.hp[data-side='you'] .hp-fill {
+  background: linear-gradient(#7fb4ff, #2f6fe0);
+}
+.hp[data-side='rival'] .hp-fill {
+  background: linear-gradient(#ff8a84, #d0353a);
+}
+.hp[data-side='rival'] .hp-fill,
+.hp[data-side='rival'] .hp-ghost {
+  inset: 0 0 0 auto;
+}
+.hp[data-side] .hp-fill[data-low] {
+  animation: hp-low 900ms ease-in-out infinite;
+}
+@keyframes hp-low {
+  50% {
+    filter: brightness(1.45);
+  }
+}
 
 /* ---- the duel: a full-bleed stage under three bands that never overlap ---------------------------- */
 .screen.duel {
@@ -477,11 +512,11 @@ body,
   z-index: 2;
   padding-inline: var(--duel-pad);
 }
+/* Health: one row, and nothing else in it. You left, the turn in the middle, the rival right. */
 .duel-top {
   padding-top: max(8px, env(safe-area-inset-top));
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   background: linear-gradient(rgb(20 16 14 / 0.94) 0%, rgb(20 16 14 / 0.86) 70%, rgb(20 16 14 / 0) 100%);
-  transition: opacity 260ms ease;
 }
 .duel-bars {
   display: grid;
@@ -506,17 +541,24 @@ body,
   min-width: 0;
 }
 .duel-who {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   line-height: 1.1;
+  color: var(--you-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-shadow: 0 1px 0 var(--ink-line);
+}
+.duel-side[data-side='rival'] .duel-who {
+  color: var(--foe-text);
 }
 .duel-turn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 44px;
-  padding: 2px 8px;
+  min-width: 52px;
+  padding: 3px 8px 4px;
   border-radius: 12px;
   background: var(--hud-panel-2);
   border: 1px solid var(--hud-line);
@@ -534,28 +576,60 @@ body,
   line-height: 1;
   color: var(--hud-gold);
 }
-.duel-tiles {
+/* "of 20": how many turns the duel can last, small beside the turn it is on. */
+.duel-turn-num small {
+  font-family: var(--font-duel-body), system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hud-dim);
+}
+.duel-turn-mode {
+  margin-top: 2px;
+  color: var(--hud-gold);
+}
+/* The rival's cards: their own plate, hanging under the rival's bar on the right, so they are
+   never mistaken for your hand (at the bottom) or for part of the health row. */
+.duel-theirs {
   display: flex;
   justify-content: flex-end;
-  gap: 4px;
   margin-top: 6px;
+  transition: opacity 260ms ease;
+}
+.duel-tiles {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 5px 4px 8px;
+  border-radius: 12px;
+  background: rgb(20 16 14 / 0.78);
+  border: 1px solid rgb(239 79 79 / 0.45);
 }
 .duel-tile {
   display: inline-flex;
+  border-radius: 9px;
 }
-.duel-tile:nth-of-type(5) {
-  margin-left: 6px;
+.duel-tile[data-ability]:nth-of-type(5) {
+  margin-left: 4px;
 }
-/* Names the row as the rival's, in the rival's red (their name in the bars above). */
+/* The one being read. */
+.duel-tile[data-on] {
+  box-shadow:
+    0 0 0 3px var(--hud-gold),
+    0 0 12px rgb(247 185 62 / 0.6);
+}
+/* Every tile is a button: 44px at least, to read a card with a tap. */
+.duel-tiles .cs-tile {
+  --w: clamp(44px, min((100vw - 106px) / 6, 7dvh), 56px);
+}
+/* Names the plate as the rival's, in the rival's red (their name on the bar above). */
 .duel-tiles-label {
-  align-self: center;
-  margin-right: 4px;
+  width: min-content;
+  margin-right: 2px;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.1;
   text-align: right;
-  color: #ff9a9c;
-  white-space: nowrap;
+  color: var(--foe-text);
 }
 
 /* The stage window: everything the turn shows lives inside it. */
@@ -742,10 +816,33 @@ body,
   align-items: center;
   gap: 2px;
 }
+/* On its own dark pill: bare white words were lost against the flash of a hit behind them. */
 .dice-label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(20 16 14 / 0.86);
   font-size: 12px;
   font-weight: 700;
-  text-shadow: 0 1px 0 var(--ink-line);
+}
+/* A phone's stage window is too narrow for both rolls side by side between the two played cards: on
+   a short phone (360x640) each roll covered a card's edge and its name. Stacked there instead, theirs
+   above and yours below, the way the fighters and the damage numbers already sit. */
+.screen.duel[data-layout='phone'] .dice-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.screen.duel[data-layout='phone'] .dice-who {
+  flex-direction: row;
+  gap: 6px;
+}
+.screen.duel[data-layout='phone'] .dice-who[data-side='far'] {
+  order: -1;
+}
+/* One width for "You" and "Them", so the two rolls line up. */
+.screen.duel[data-layout='phone'] .dice-label {
+  width: 50px;
+  text-align: center;
 }
 .die-chip {
   display: inline-flex;
@@ -806,55 +903,159 @@ body,
   color: var(--hud-dim);
 }
 
-/* The caption band: a fixed strip of its own between the stage and your hand. */
-/* Two caption lines fit in 54px; a rare third line grows the band rather than spilling out. */
+/* The action bar: a reserved strip of its own between the stage and your hand. One plate: on the
+   left what is picked (or the turn's caption), on the right the one main button, always in the same
+   place. The strip keeps its height whatever the plate says, so the stage never jumps: each layout
+   sets --band-h to hold the longest read-out its cards can give. */
 .duel-band {
   flex: none;
-  min-height: 54px;
-  padding-block: 2px;
+  min-height: var(--band-h);
+  padding-block: 4px 6px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+.duel-plate {
+  width: 100%;
+  max-width: 880px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  padding: 6px 8px 8px 14px;
+  border-radius: 16px;
+  background: rgb(20 16 14 / 0.92);
+  border: 1px solid var(--hud-line);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.35);
+}
+.duel-plate[data-mode='read'] {
+  border-color: var(--hud-gold-deep);
+}
+.duel-plate[data-mode='theirs'] {
+  border-color: var(--foe);
+}
+.duel-plate-text {
+  flex: 1;
+  min-width: 0;
 }
 .duel-caption {
   margin: 0;
   max-width: 100%;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: rgb(20 16 14 / 0.88);
-  border: 1px solid var(--hud-line);
+}
+/* What just happened, as the turn plays. */
+.duel-say {
   font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
-  /* Steps down on a narrow phone so a long two-sided line still fits in two lines. */
-  font-size: clamp(15px, 4.4vw, 17px);
+  /* Steps down on a narrow phone so a long two-sided line stays inside the strip. */
+  font-size: clamp(15px, 4.2vw, 18px);
   line-height: 1.15;
-  text-align: center;
   text-wrap: balance;
   text-shadow: 0 2px 0 var(--ink-line);
 }
 .duel-caption-hint {
-  font-family: var(--font-duel-body), system-ui, sans-serif;
+  margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.25;
   color: var(--hud-dim);
-  text-shadow: none;
-  border-radius: 14px;
 }
-
-/* You: your cards, the moves, and Play. */
-.duel-bottom {
-  flex: none;
+.duel-idle-title {
+  display: block;
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--hud-gold);
+  text-shadow: 0 2px 0 var(--ink-line);
+}
+/* A card or a move, read out: its name, its numbers as chips, then what else it does. */
+.duel-read {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 3px;
+}
+.duel-read-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.duel-read-name {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+/* A rival's card: the same rows as yours (the strip keeps its height), told apart by the rival's
+   color on the name and the plate's edge, and by the action button, which says "Their card". */
+.duel-read[data-theirs] .duel-read-name {
+  color: var(--foe-text);
+}
+.duel-read-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--hud-panel-2);
+  border: 1px solid var(--hud-line);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.duel-read-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.duel-read-chip[data-kind='attack'] {
+  background: var(--kind-attack-deep);
+  border-color: var(--kind-attack);
+}
+.duel-read-chip[data-kind='defend'] {
+  background: var(--kind-defend-deep);
+  border-color: var(--kind-defend);
+}
+.duel-read-chip[data-kind='heal'] {
+  background: var(--kind-heal-deep);
+  border-color: var(--kind-heal);
+}
+.duel-read-chip[data-tone='wait'] {
+  color: var(--hud-gold);
+  border-color: var(--hud-gold-deep);
+}
+.duel-read-chip[data-tone='off'] {
+  color: var(--hud-dim);
+}
+.duel-read-detail {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--hud-text);
+}
+.duel-read-bonus {
+  color: var(--hud-gold);
+}
+.duel-go {
+  flex: none;
+  min-width: 124px;
+  padding: 0 14px;
+}
+
+/* Your hand: the four cards are the big thing; the two abilities and the four moves that are always
+   yours sit under them on a phone and beside them everywhere else. */
+.duel-bottom {
+  flex: none;
   padding-top: 8px;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
   background: var(--hud-bg);
   border-top: 1px solid var(--hud-line);
 }
 .duel-hand-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'cards cards'
+    'abilities moves';
+  gap: 8px 10px;
+  align-items: stretch;
   transition:
     opacity 260ms ease,
     filter 260ms ease;
@@ -863,32 +1064,45 @@ body,
   opacity: 0.5;
   filter: saturate(0.5);
 }
+/* The group is one thing to a screen reader ("Your cards"); to the layout its two rows are placed
+   on the tray's grid directly. */
 .duel-hand {
+  display: contents;
+}
+.duel-cards,
+.duel-abilities {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--card-gap);
 }
-/* Six across a phone: 20px of side padding, five 4px gaps, the 10px gap before the abilities and
-   4px of name overhang per card. */
-.duel-hand .cs-hand {
-  --w: clamp(40px, min((100vw - 78px) / 6, 9dvh), 84px);
+.duel-cards {
+  grid-area: cards;
 }
-.duel-hand-slot:nth-child(5) {
-  margin-left: 10px;
+.duel-abilities {
+  grid-area: abilities;
+}
+.duel-hand-slot {
+  display: inline-flex;
+}
+.duel-cards .cs-hand {
+  --w: var(--card-w);
+}
+.duel-abilities .cs-hand {
+  --w: var(--ability-w);
 }
 .duel-moves {
+  grid-area: moves;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .move-chip {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1px;
-  min-height: 50px;
-  padding: 4px 4px 5px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 10px 6px;
   border-radius: 12px;
   border: 2px solid var(--ink-line);
   background: var(--kind-attack-deep);
@@ -896,13 +1110,15 @@ body,
   box-shadow:
     inset 0 -3px 0 rgb(0 0 0 / 0.25),
     0 3px 0 var(--ink-line);
-  font: 600 13px var(--font-duel-body), system-ui, sans-serif;
+  font: 600 15px var(--font-duel-body), system-ui, sans-serif;
+  text-align: left;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
     transform 120ms ease,
-    box-shadow 120ms ease;
+    box-shadow 120ms ease,
+    filter 120ms ease;
 }
 .move-chip[data-kind='defend'] {
   background: var(--kind-defend-deep);
@@ -917,7 +1133,7 @@ body,
   background: var(--kind-ability-deep);
 }
 .move-chip[data-state='lifted'] {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   box-shadow:
     0 0 0 3px var(--hud-gold),
     0 6px 0 var(--ink-line);
@@ -925,96 +1141,118 @@ body,
 .move-chip[data-state='disabled'] {
   filter: grayscale(0.8) brightness(0.7);
 }
+.move-chip:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 1px 0 var(--ink-line);
+  transition-duration: 60ms;
+}
 .move-chip:focus-visible {
   outline: 3px solid var(--hud-gold);
   outline-offset: 3px;
 }
-.move-chip-top {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .move-chip-glyph {
-  width: 18px;
-  height: 18px;
-}
-.move-chip-num {
-  font-family: var(--font-duel-display), system-ui, sans-serif;
-  font-size: 19px;
-  line-height: 1;
-  text-shadow: 0 2px 0 var(--ink-line);
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 .move-chip-name {
+  flex: 1;
+  min-width: 0;
   line-height: 1.1;
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
 }
-.duel-act {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.duel-info {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  line-height: 1.25;
-}
-.duel-go {
+.move-chip-num {
   flex: none;
-  min-width: 136px;
+  font-family: var(--font-duel-display), system-ui, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  text-shadow: 0 2px 0 var(--ink-line);
 }
-/* A cinematic beat (a critical, the knockout): the HUD steps back; captions and Skip stay. */
-[data-cinema] .duel-top,
+/* A cinematic beat (a critical, the knockout): both hands step back. Health, captions and Skip stay
+   at full strength: the health bars are what a hit is read on. */
+[data-cinema] .duel-theirs,
 [data-cinema] .duel-hand-row {
   opacity: 0.2;
 }
 
-/* Wide: one row on top (you, the turn, the rival and their cards), one row at the bottom (your
-   cards, the moves in a square, then Play). */
-.screen.duel[data-layout='wide'] .duel-top {
+/* Phone: four cards across the full width, as tall as the height allows. The abilities are three
+   quarters of a card, level with the two rows of moves beside them. The strip is 112px: beside the
+   button a read-out is about 195px wide, so the longest is four rows (the name and its number, the
+   wait, and two lines of what the card does). Those need 110px; a strip that grew for them would
+   nudge the stage camera every time a card is tapped. */
+.screen.duel[data-layout='phone'] {
+  --band-h: 112px;
+  --card-gap: 6px;
+  --card-w: clamp(56px, min((100vw - 38px) / 4, 11dvh), 112px);
+  --ability-w: calc(var(--card-w) * 0.74);
+}
+/* A phone's plate is narrow: the bonus line would push the strip taller, so it stays on the draft
+   and versus screens, where there is room to read it. */
+.screen.duel[data-layout='phone'] .duel-read-bonus {
+  display: none;
+}
+.screen.duel[data-layout='phone'] .duel-go {
+  min-width: 112px;
+}
+/* A phone's move is about 105px wide: at the full padding and type the name ran into its number
+   ("Attack2"). Tighter here, so the icon, the name and the number each keep a clear gap. */
+.screen.duel[data-layout='phone'] .move-chip {
+  gap: 5px;
+  padding-inline: 7px;
+  font-size: 14px;
+}
+.screen.duel[data-layout='phone'] .move-chip-glyph {
+  width: 18px;
+  height: 18px;
+}
+.screen.duel[data-layout='phone'] .move-chip-num {
+  font-size: 20px;
+}
+
+/* Compact and wide: the hand is one row (cards, abilities, moves), centered. Six cards share what
+   the moves and the gaps leave, up to 10.5% of the height. The moves get 264px at least: under
+   that a chip cannot hold its icon, "Lucky Roll" on one line and its number without them touching.
+   The strip is 104px: in Reddit's pop-up the longest bonus line wraps, so a read-out can be four
+   rows (name, effect, two of bonus), and a strip that grew for them would nudge the stage camera
+   every time a card is tapped. */
+.screen.duel:not([data-layout='phone']) {
+  --band-h: 104px;
+  --card-gap: 6px;
+  --moves-w: clamp(264px, 30vw, 340px);
+  --card-w: clamp(56px, min((min(100vw - 20px, var(--duel-col)) - var(--moves-w) - 60px) / 6, 10.5dvh), 108px);
+  --ability-w: var(--card-w);
+  --hp-h: 26px;
+  --hp-font: 15px;
+}
+.screen.duel:not([data-layout='phone']) .duel-hand-row {
   display: flex;
-  align-items: center;
+  justify-content: center;
   gap: 16px;
 }
-.screen.duel[data-layout='wide'] .duel-bars {
-  flex: 1;
-}
-.screen.duel[data-layout='wide'] .duel-tiles {
-  margin-top: 0;
-}
-.screen.duel[data-layout='wide'] .duel-who {
-  font-size: 15px;
-}
-.screen.duel[data-layout='wide'] .duel-bottom {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-}
-.screen.duel[data-layout='wide'] .duel-hand-row {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-  flex: 1;
-  min-width: 0;
-}
-/* Six cards fill what the column leaves after the moves (240 to 320), Play or Skip (168), the two
-   16px gaps and the hand's own gaps and name overhang (about 60): up to 15% of the height, 150px at most. */
-.screen.duel[data-layout='wide'] .duel-hand .cs-hand {
-  --w: clamp(52px, min((min(100vw - 20px, var(--duel-col)) - clamp(240px, 16vw, 320px) - 260px) / 6, 15dvh), 150px);
-}
-.screen.duel[data-layout='wide'] .duel-moves {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: clamp(240px, 16vw, 320px);
+.screen.duel:not([data-layout='phone']) .duel-moves {
   flex: none;
+  width: var(--moves-w);
 }
-.screen.duel[data-layout='wide'] .duel-act {
-  flex-direction: column;
-  align-items: stretch;
-  width: 168px;
-  flex: none;
+.screen.duel:not([data-layout='phone']) .move-chip {
+  padding-inline: 8px;
 }
-.screen.duel[data-layout='wide'] .duel-go {
-  min-width: 0;
+.screen.duel:not([data-layout='phone']) .move-chip-name {
+  white-space: nowrap;
+}
+.screen.duel:not([data-layout='phone']) .duel-who {
+  font-size: 16px;
+}
+.screen.duel:not([data-layout='phone']) .duel-bars {
+  gap: 14px;
+}
+.screen.duel:not([data-layout='phone']) .duel-tiles .cs-tile {
+  --w: clamp(44px, 7dvh, 56px);
+}
+/* Wide: the plate is its full 880px, so every read-out line fits unwrapped: three rows, 88px. */
+.screen.duel[data-layout='wide'] {
+  --band-h: 88px;
 }
 .screen.duel[data-layout='wide'] .cs-reveal {
   --w: clamp(80px, 16dvh, 140px);
@@ -1037,7 +1275,27 @@ body,
 .shake {
   animation: shake 320ms ease;
 }
+/* The same shake under a second name: swapping between the two restarts it on every hit without
+   remounting what is inside (a remounted portrait blinks back to its placeholder). */
+.shake-again {
+  animation-name: shake-again;
+}
 @keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes shake-again {
   0%,
   100% {
     transform: translateX(0);

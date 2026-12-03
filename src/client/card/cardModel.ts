@@ -208,7 +208,7 @@ export function moveFace(kind: MoveKind, f: FighterState | null = null): CardFac
   switch (kind) {
     case "strike": {
       const dmg = f ? strikeDamage(f) : STRIKE_DAMAGE;
-      return { ...common, name: "Attack", glyph: "weapon", value: dmg, short: "Always there", spent: false, preview: `${dmg} damage. Always there, never rests` };
+      return { ...common, name: "Attack", glyph: "weapon", value: dmg, short: "Always there", spent: false, preview: `${dmg} damage. Always there, never waits` };
     }
     case "guard":
       return { ...common, name: "Defend", glyph: "shield", value: GUARD_VALUE, short: "Always there", spent: false, preview: `Blocks ${GUARD_VALUE} this turn. Always there` };

@@ -38,10 +38,14 @@ export function Portrait({ fighter, size, side = 'rival' }: { fighter: string; s
   );
 }
 
-export function HpBar({ hp, max, label }: { hp: number; max: number; label: string }) {
+/**
+ * A health bar with its number on it. With a `side` it takes that fighter's color (you blue, the
+ * rival red) and the rival's drains toward its own portrait, on the right.
+ */
+export function HpBar({ hp, max, label, side }: { hp: number; max: number; label: string; side?: 'you' | 'rival' }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (hp / max) * 100)) : 0;
   return (
-    <div className="hp" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
+    <div className="hp" data-side={side} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
       <div className="hp-ghost" style={{ width: `${pct}%` }} />
       <div className="hp-fill" data-low={pct <= 30 ? '' : undefined} style={{ width: `${pct}%` }} />
       <div className="hp-num">

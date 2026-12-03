@@ -1,6 +1,7 @@
 // The duel screen on its own: a turn plays out on the stage clock, Skip lands it at once, the HUD
-// bands never overlap the caption band at a small phone, a tall phone and a laptop, and a browser
-// without WebGL gets the 2D duel (and never downloads the 3D stage).
+// bands never overlap the caption band and every control is a clear tap from a small phone through
+// Reddit's desktop pop-up to full screen, and a browser without WebGL gets the 2D duel (and never
+// downloads the 3D stage). Pictures go to E2E_SHOTS when set.
 import { expect, test, type Page } from '@playwright/test';
 import { draftToVersus } from './draftHelpers';
 import { mockApi } from './mockApi';
@@ -107,9 +108,198 @@ test('a turn plays out on its own, and Skip lands one at once', async ({ page })
   expect(errors).toEqual([]);
 });
 
+test('the last turn plays out on the stage before the result shows', async ({ page }) => {
+  await toDuel(page);
+  const vp = page.viewportSize()!;
+  const over = page.getByRole('heading', { name: /Victory!|Defeated/ });
+  const waiting = page.getByRole('button', { name: 'Pick a move' });
+  const skip = page.getByRole('button', { name: 'Skip' });
+  const lowest = () =>
+    page.evaluate(() => Math.min(...[...document.querySelectorAll('.duel-bars [role="meter"]')].map((m) => Number(m.getAttribute('aria-valuenow')))));
+  // Both portraits are marked once their pictures are in. A hit shakes a portrait in place: were it
+  // remounted, its picture would blink back to the placeholder and the mark would be gone.
+  const portraits = page.locator('.duel-bars .portrait');
+  await expect(page.locator('.duel-bars .portrait[data-img="in"]')).toHaveCount(2);
+  await portraits.evaluateAll((els) => els.forEach((e) => e.setAttribute('data-seen', '')));
+  // Once a health bar is at zero the duel never goes back to "your turn": the last turn holds until
+  // the result takes over. Watched from inside the page, because the gap was a single frame.
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const duel = document.querySelector('.screen.duel');
+      if (!duel) return;
+      const out = [...duel.querySelectorAll('.duel-bars [role="meter"]')].some((m) => m.getAttribute('aria-valuenow') === '0');
+      const mode = duel.querySelector('.duel-plate')?.getAttribute('data-mode');
+      if (out && mode !== 'turn') document.documentElement.setAttribute('data-move-after-ko', String(mode));
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  // Early turns are skipped; once either side is low the turns play in full, so the last one is seen.
+  let sawEnd = false;
+  const deadline = Date.now() + 70_000;
+  while (Date.now() < deadline && !(await over.isVisible())) {
+    if (await waiting.isVisible()) {
+      const low = (await lowest()) <= 8;
+      const cards = page.getByRole('group', { name: 'Your cards' }).locator('button[data-state="ready"]');
+      if ((await cards.count()) > 0) {
+        await cards.first().click();
+        await page.getByRole('button', { name: 'Play', exact: true }).click();
+      } else {
+        await playAttack(page);
+      }
+      if (!low) await skip.click({ timeout: 2000 }).catch(() => undefined);
+    } else if (!sawEnd && (await page.locator('.screen.duel').count()) > 0 && (await lowest()) === 0) {
+      // A health bar is at zero and the duel is still on screen: the knockout holds before the result.
+      sawEnd = true;
+      await shot(page, `${test.info().project.name}-${vp.width}x${vp.height}-duel-ko`);
+      await expectNoOverlap(page);
+      await expect(page.locator('.duel-bars .portrait[data-seen][data-img="in"]')).toHaveCount(2);
+      // The rolls sit clear of the two played cards and their names, even in a short phone's window.
+      const rolls = await page.evaluate(() => {
+        const boxes = (sel: string) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+        const cards = boxes('.reveal');
+        const dice = boxes('.die-chip');
+        const covered = dice.filter((d) => cards.some((c) => d.left < c.right - 0.5 && c.left < d.right - 0.5 && d.top < c.bottom - 0.5 && c.top < d.bottom - 0.5));
+        return { dice: dice.length, cards: cards.length, covered: covered.length };
+      });
+      expect(rolls.cards, 'played cards on the stage at the knockout').toBe(2);
+      expect(rolls.dice, 'rolls on the stage at the knockout').toBeGreaterThan(0);
+      expect(rolls.covered, 'rolls covering a played card').toBe(0);
+    }
+    await page.waitForTimeout(100);
+  }
+  await expect(over).toBeVisible();
+  expect(sawEnd, 'the knockout was never on screen').toBe(true);
+  expect(await page.locator('html').getAttribute('data-move-after-ko'), 'the action bar offered a move after the knockout').toBeNull();
+});
+
+/**
+ * Every control on the duel screen can be tapped: it is at least 44px each way, it shares no pixel
+ * with another control, and nothing else sits on top of its middle.
+ */
+async function expectClearTaps(page: Page) {
+  const problems = await page.evaluate(() => {
+    const out: string[] = [];
+    const name = (e: Element) => (e.getAttribute('aria-label') ?? e.textContent ?? e.tagName).trim().split(/[,.]/)[0]!.slice(0, 28);
+    const buttons = [...document.querySelectorAll('.screen.duel button')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    const boxes = buttons.map((e) => e.getBoundingClientRect());
+    buttons.forEach((b, i) => {
+      const r = boxes[i]!;
+      if (r.width < 43.5 || r.height < 43.5) out.push(`small: ${name(b)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!top || !(top === b || b.contains(top))) out.push(`covered: ${name(b)} by ${top ? `${top.tagName}.${String(top.className).split(' ')[0]}` : 'nothing'}`);
+      boxes.forEach((o, j) => {
+        if (j > i && r.left < o.right - 0.5 && o.left < r.right - 0.5 && r.top < o.bottom - 0.5 && o.top < r.bottom - 0.5) out.push(`overlap: ${name(b)} / ${name(buttons[j]!)}`);
+      });
+    });
+    // A move's name stays inside its button and clear of its number ("Attack 2", never "Attack2").
+    for (const chip of document.querySelectorAll('.move-chip')) {
+      const label = chip.querySelector('.move-chip-name');
+      if (!label) continue;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = range.getBoundingClientRect();
+      const box = chip.getBoundingClientRect();
+      const num = chip.querySelector('.move-chip-num')?.getBoundingClientRect();
+      if (text.left < box.left + 2 || text.right > box.right - 2 || text.top < box.top || text.bottom > box.bottom) out.push(`move name spills: ${name(chip)}`);
+      if (num && text.right > num.left - 2) out.push(`move name touches its number: ${name(chip)} by ${Math.round(text.right - num.left + 2)}px`);
+    }
+    return { out: [...new Set(out)].slice(0, 10), count: buttons.length, moves: document.querySelectorAll('.move-chip').length };
+  });
+  expect(problems.out).toEqual([]);
+  // Six rival cards, your six, the four moves and the action button.
+  expect(problems.count).toBeGreaterThanOrEqual(17);
+  expect(problems.moves).toBe(4);
+}
+
+for (const size of [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+  { width: 717, height: 640 }, // Reddit's desktop pop-up
+  { width: 1280, height: 800 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`every duel control is a clear tap at ${size.width}x${size.height}`, async ({ page }) => {
+    // Sizes are set here, so one project each is enough: the phone project (three device pixels to
+    // one) for the small sizes, the desktop project (one to one) for the big ones, where a stage
+    // drawn at three to one would be a 5760px canvas.
+    test.skip(test.info().project.name !== (size.width < 1000 ? 'phone' : 'desktop'), 'sizes are set here, one project is enough');
+    await page.setViewportSize(size);
+    await toDuel(page);
+    await expect(page.locator('.duel-loading')).toHaveAttribute('data-done', '', { timeout: 15_000 });
+    await page.waitForTimeout(500);
+    const tag = `sizes-${size.width}x${size.height}`;
+    await shot(page, `${tag}-duel-idle`);
+    await expectClearTaps(page);
+    await expectNoOverlap(page);
+    // The stage window keeps its height whatever the action bar says: if a read-out made the bar
+    // taller, the stage (and its camera) would jump every time a card is tapped.
+    const stageHeight = () => page.locator('.duel-mid').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    const stage = await stageHeight();
+
+    // One of your cards lifted: it rises in the tray, still clear of the action button.
+    await page.getByRole('group', { name: 'Your cards' }).locator('button[data-state="ready"]').first().click();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
+    await page.waitForTimeout(300);
+    await shot(page, `${tag}-duel-read-card`);
+    await expectClearTaps(page);
+    await expectNoOverlap(page);
+    expect(await stageHeight(), 'reading your card').toBe(stage);
+
+    // The longest read-out (Lucky Roll) and a rival card being read.
+    await page.getByRole('group', { name: 'Moves' }).getByRole('button').nth(3).click();
+    await page.waitForTimeout(300);
+    await shot(page, `${tag}-duel-read-lucky`);
+    await expectClearTaps(page);
+    await expectNoOverlap(page);
+    expect(await stageHeight(), 'reading Lucky Roll').toBe(stage);
+    await page.getByRole('group', { name: "Rival's cards" }).getByRole('button').first().click();
+    await expect(page.locator('.duel-plate')).toHaveAttribute('data-mode', 'theirs');
+    await page.waitForTimeout(300);
+    await shot(page, `${tag}-duel-read-rival`);
+    await expectClearTaps(page);
+    await expectNoOverlap(page);
+    expect(await stageHeight(), "reading a rival's card").toBe(stage);
+    // Reading a rival card picks nothing: the action button says whose it is, and waits.
+    await expect(page.getByRole('button', { name: 'Their card' })).toBeDisabled();
+    await expect(page.locator('.duel-read')).toContainText("The Ronin's card:");
+
+    // Every card and move on the table reads without the bar growing: one tap each (a second tap on
+    // a lifted card would play it).
+    for (const group of ['Your cards', 'Moves', "Rival's cards"]) {
+      const buttons = page.getByRole('group', { name: group }).getByRole('button');
+      const n = await buttons.count();
+      expect(n, group).toBe(group === 'Moves' ? 4 : 6);
+      for (let i = 0; i < n; i++) {
+        await buttons.nth(i).click();
+        await expect(page.locator('.duel-read')).toBeVisible();
+        expect(await stageHeight(), `reading ${group} ${i + 1}: ${await page.locator('.duel-read-name').textContent()}`).toBe(stage);
+      }
+    }
+
+    // Mid-turn the only live control is Skip, and it is a clear tap too.
+    await playAttack(page);
+    const skip = page.getByRole('button', { name: 'Skip' });
+    await expect(skip).toBeVisible();
+    await page.waitForTimeout(1500);
+    await shot(page, `${tag}-duel-playback`);
+    await expectNoOverlap(page);
+    expect(await stageHeight(), 'a caption mid-turn').toBe(stage);
+    if (await skip.isVisible()) {
+      const box = (await skip.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+      expect(box.width).toBeGreaterThanOrEqual(43.5);
+      await skip.click({ timeout: 2000 }).catch(() => undefined);
+    }
+    await expect(page.getByRole('button', { name: 'Pick a move' })).toBeVisible({ timeout: 8000 });
+  });
+}
+
 for (const size of [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
+  { width: 717, height: 640 }, // Reddit's desktop pop-up
   { width: 1280, height: 800 },
 ]) {
   test(`nothing overlaps the caption band at ${size.width}x${size.height}`, async ({ page }) => {
