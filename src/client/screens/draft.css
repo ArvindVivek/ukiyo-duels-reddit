@@ -450,6 +450,28 @@
   }
 }
 
+/* Tall phones (390x844 and up): the pair takes the room it has. Bigger cards, and the two panels sit
+   centered in the space above the button instead of leaving a gap under their words. */
+@media (min-height: 701px) {
+  .dr[data-layout='phone'] .dr-pair {
+    container-type: size;
+    grid-template-rows: auto;
+    align-content: center;
+  }
+  /* Sized from the pair's own height (cqh): 200px holds the chips and the words under the card, and a
+     card with its badge stands about 1.5 widths tall. */
+  .dr[data-layout='phone'] .dr-pair .cs-draft {
+    --w: clamp(84px, min(36vw, (100cqh - 200px) / 1.5), 170px);
+  }
+  .dr[data-layout='phone'] .dr-opt {
+    padding: 10px 8px 14px;
+    gap: 8px;
+  }
+  .dr[data-layout='phone'] .dr-opt-info {
+    gap: 6px;
+  }
+}
+
 /* ---- wide: desktop modal, landscape, full screen ---------------------------------------------- */
 .screen.dr[data-layout='wide'] {
   max-width: 1240px;
