@@ -64,20 +64,19 @@ export const FACING: Record<Side, Readonly<Vec3>> = { near: facingOf("near"), fa
 /**
  * The wide two-shot's view for a canvas of `aspect`, from what it looks at back toward the camera:
  * behind the near fighter, to its right and above, so the far fighter shows past its right shoulder.
- * A laptop gets the phone's view, swung only a little further round (SIDE_WIDE) so the two stand
- * apart across its spare width. A laptop's clear band is short, so the fit is set by height: the
- * old swing to the side (0.65, rise 0.58) looked down on a long stretch of deck between two small
- * figures, and the owner saw "too much bridge" and a fight turned sideways. From behind, the near
- * fighter stands tall in the band and the far one faces the player.
+ * Swung round enough (SIDE_TALL, SIDE_WIDE) that, from where NEAR_SHARE stands the camera back, the
+ * far fighter shows clear of the near one's right shoulder: at 0.1 the two lined up one behind the
+ * other. Not much more: the old swing to the side (0.65, rise 0.58) looked down on a long stretch of
+ * deck between two small figures ("too much bridge"), and on a laptop 0.42 put the railing's
+ * lantern post across the rival.
  */
-const SIDE_TALL = 0.1;
-const SIDE_WIDE = 0.2;
+const SIDE_TALL = 0.32;
+const SIDE_WIDE = 0.3;
 /**
- * The view's rise: low, over the near fighter's shoulder, so the fighters fill the band rather than
- * the deck under them. From behind, the camera stays near the lane and the railings (x 2) pass by
- * either side; the fit test pins that any view outside them still clears the top rail.
+ * The view's rise: over the near fighter's shoulder, high enough that the far fighter stands above
+ * the near one's head on a phone, low enough that the fighters fill the band rather than the deck.
  */
-const RISE_TALL = 0.24;
+const RISE_TALL = 0.3;
 const RISE_WIDE = 0.24;
 /**
  * The side view (StageView "side"), the Reckoning's print layout in 3D: from off the lane on the +x
@@ -114,16 +113,12 @@ const FIT_MARGIN = 0.02;
  */
 const MIN_BAND = 0.24;
 /**
- * On a wide canvas the fit stops asking for two whole figures, as a third-person game's shoulder shot
- * does: from behind, the near fighter's box starts at mid-thigh (NEAR_CROP meters over its feet; the
- * hand tray covers the rest) and the far fighter stays whole; side-on, both lose their feet
- * (SIDE_CROP). It eases in from CROP_FROM to CROP_FULL, so a resize never jumps, and a portrait phone,
- * whose tall band already fits two whole figures large, keeps them. Whole on a short laptop band, the
- * figures stood small in it ("the main 2 characters and fight is not prioritized").
+ * Side-on, on a wide canvas, both fighters lose their feet (SIDE_CROP meters over them) so they stand
+ * larger in a laptop's short band. It eases in from CROP_FROM to CROP_FULL, so a resize never jumps.
+ * From behind both stay whole: the near fighter's share (NEAR_SHARE) sets that shot's size instead.
  */
 const CROP_FROM = 1.2;
 const CROP_FULL = 1.5;
-const NEAR_CROP = 0.9;
 const SIDE_CROP = 0.15;
 /** The wide shot never comes closer than this to its aim, so a tall band cannot push it into the near fighter. */
 const MIN_DIST = 6.5;
@@ -133,19 +128,31 @@ const MIN_DIST = 6.5;
  * more of a laptop's short band. 1 made the near fighter about 2.5 times the far one's height.
  */
 export const WIDE_LENS = 0.7;
-/** A fighter's chest, above its feet. */
-const CHEST = 1.15;
+/**
+ * The most of the band's height the near fighter's whole figure may take in the wide shot (behind
+ * view). Fitted only to the boxes, the near fighter, a few meters from the lens, filled the phone's
+ * band bottom to top and a laptop's left third; held to this share the camera stands back until the
+ * two read as a pair facing off, the near one's back three-quarters on and the rival whole. The box
+ * runs to a raised weapon, so 0.48 shows the figure at about 37% on a phone. A laptop's band is short
+ * and wide, so it allows more (NEAR_SHARE_WIDE): at 0.48 both stood small in a field of bridge.
+ */
+const NEAR_SHARE = 0.48;
+const NEAR_SHARE_WIDE = 0.62;
 /** The knockout orbit: radius, height, and turn rate in radians per stage second. */
 const KO_RADIUS = 3.2;
 const KO_HEIGHT = 1.6;
 const KO_TURN = 0.35;
 /**
- * The hero shot, out in front of the caster and to their right. The fighters' marks are 4 apart,
- * so 2.6 out leaves the camera about 1.9 from the other fighter, clear of a wide straw hat (3.4
- * put it inside the brim).
+ * The ability shot: a medium two-shot from the wide camera's side, its aim leaning SPECIAL_LEAN of the
+ * way to the caster's middle and the camera closing SPECIAL_PUSH of the way in, so the caster stands
+ * larger with both fighters whole. It was a waist-up hero shot from 2.6 m, which on a phone was a face
+ * filling the screen behind the played cards; a box shot in front of the far fighter put the near
+ * fighter's head across a third of the frame. The close-ups are kept for the knockout.
  */
-const SPECIAL_OUT = 2.6;
-const SPECIAL_SIDE = 1.4;
+const SPECIAL_LEAN = 0.45;
+const SPECIAL_PUSH = 0.3;
+/** A fighter's middle, above its feet: where the ability shot leans. */
+const MIDDLE = 1.0;
 /**
  * The dice shot: a gentle push in from the wide shot, never a cut away from the fight. The dice
  * land beside their throwers (dice.ts), in the wide frame already; the camera leans its aim a
@@ -161,51 +168,20 @@ export const DICE_AIM: Readonly<Vec3> = [0, 0.68, 0];
 
 // ---- the cut scenes (crit-windup, crit-impact, finisher, victory, intro) ---------------------------
 
-/**
- * A close cut-scene shot of one fighter, from its feet: `theta` turns the camera from straight in
- * front of them (0, along their facing) round to the line of action's +x side (PI/2, side-on), so
- * every close shot stays on the wide shot's side of the two fighters and nobody flips across the
- * screen on a cut. `eye` and `aim` are the camera's and the look's heights over the feet: an eye under
- * the aim looks up at them, the low angle that makes a fighter loom.
- */
-interface Close {
-  theta: number;
-  eye: number;
-  aim: number;
-  /** The box the shot frames round its aim, in meters (width, height), whatever the screen's shape. */
-  box: Box;
-  /** The vertical lens in degrees the shot wants when it has room to stand back for it. */
-  lens: number;
-  roll: number;
-}
 type Box = readonly [number, number];
 /**
- * From behind, the close shots come round in front of the fighter (small theta), inside the railings;
- * side-on they stay out on +x like the side view's two-shot (theta near PI/2), level enough that the
- * pitch stays within a fighting game's (the side view's cut hides the railing they look through).
- * The windup is the longest lens and tightest (chest up on a laptop); the impact cuts wider, lower
- * and rolls the other way, so the two cuts kick against each other.
+ * The crit's three beats are leaning two-shots (leanShot), like the ability shot: the windup leans
+ * to the attacker, the impact harder to the one hit and rolls the other way, so the two cuts kick
+ * against each other, and the push after it eases back out. Each creeps a little further in over
+ * PUSH_SEC. They were low close-ups in front of one fighter, chest up, which on a phone filled the
+ * screen with a face (the owner: no face close-ups mid-turn; those are for the knockout), and in front
+ * of the far fighter they put the near one's head across a third of the frame.
  */
-const CLOSE: Record<"crit-windup" | "crit-impact", Record<StageView, Close>> = {
-  "crit-windup": {
-    behind: { theta: 0.42, eye: 0.85, aim: 1.3, box: [1.6, 2.3], lens: 34, roll: 0.07 },
-    side: { theta: 1.15, eye: 0.9, aim: 1.25, box: [1.6, 2.3], lens: 34, roll: 0.06 },
-  },
-  "crit-impact": {
-    behind: { theta: 0.45, eye: 0.65, aim: 1.1, box: [2.1, 2.6], lens: 40, roll: -0.09 },
-    side: { theta: 1.0, eye: 0.7, aim: 1.1, box: [2.1, 2.6], lens: 40, roll: -0.08 },
-  },
+const CRIT: Record<"crit-windup" | "crit-impact" | "crit-push", { lean: number; push: number; creep: number; roll: number }> = {
+  "crit-windup": { lean: 0.5, push: 0.3, creep: 0.08, roll: 0.04 },
+  "crit-impact": { lean: 0.6, push: 0.38, creep: 0.06, roll: -0.06 },
+  "crit-push": { lean: 0.4, push: 0.22, creep: 0, roll: 0 },
 };
-/**
- * The crit's breath out after the impact: the impact's angle on the one hit, stood back to a box half
- * as big again, so the blow's aftermath reads before the cut back to wide. It stays in front of the
- * one hit; the old push along the wide camera's line ran through the near fighter's hat.
- */
-const PUSH_BOX: Box = [2.6, 3.1];
-const PUSH_LENS = 44;
-/** How far (meters) the windup creeps in as the attacker coils, and the impact as the blow lands, over PUSH_SEC. */
-const WINDUP_CREEP = 0.25;
-const IMPACT_CREEP = 0.2;
 const PUSH_SEC = 0.6;
 /**
  * The finisher: knee height, close, circling the one who falls from in front of them toward their
@@ -334,17 +310,28 @@ function boxShot(ctx: ShotContext, f: Spot, d: Vec3, box: Box, lens: number, eye
 
 const ease = (k: number) => 1 - (1 - Math.max(0, Math.min(1, k))) ** 2;
 
-/** Over a fighter's shoulder toward the other one. */
-function overShoulder(me: Spot, other: Spot, out: CameraFrame) {
-  const [fx, , fz] = me.facing;
-  // The fighter's right (facing × up), so the camera sits off the sword arm.
-  const rx = -fz;
-  const rz = fx;
-  set(out.pos, me.pos[0] - fx * 2 + rx * 0.9, me.pos[1] + 1.75, me.pos[2] - fz * 2 + rz * 0.9);
-  set(out.look, other.pos[0], other.pos[1] + 0.75, other.pos[2]);
-  out.fov = 1;
-  out.roll = 0;
+/**
+ * The wide shot leaning to `f`: its aim `lean` of the way to their middle, the camera `push` of the
+ * way in along its new line, the same lens. Both fighters stay in frame and the one it is about grows.
+ */
+function leanShot(wide: CameraFrame, f: Spot, lean: number, push: number, out: CameraFrame): CameraFrame {
+  for (let i = 0; i < 3; i++) {
+    const target = f.pos[i] + (i === 1 ? MIDDLE : 0);
+    out.look[i] = wide.look[i] + (target - wide.look[i]) * lean;
+    out.pos[i] = wide.pos[i] + (out.look[i] - wide.pos[i]) * push;
+  }
+  out.fov = wide.fov;
+  return out;
 }
+
+/**
+ * The "over the shoulder" shots (over-near looks at the far fighter, over-far at the near one) as
+ * medium two-shots from the wide side, leaning to the one looked at. They were 2 m behind a fighter's
+ * shoulder, which on a phone was that fighter's head across a third of the frame and the other's face
+ * filling the rest behind the played cards (the owner: medium shots mid-turn, close-ups only at the KO).
+ */
+const OVER_LEAN = 0.35;
+const OVER_PUSH = 0.22;
 
 /**
  * The wide shot for a canvas of `aspect` whose clear band is `clear`: the chosen view for that shape (wideDir)
@@ -356,9 +343,8 @@ function overShoulder(me: Spot, other: Spot, out: CameraFrame) {
 export function fitWide(aspect: number, clear: StageWindow, near: Spot, far: Spot, out: CameraFrame, view: StageView = "behind", keep: readonly Readonly<Vec3>[] = []): CameraFrame {
   // How far up each fighter's box starts (its feet, or the crop a wide canvas allows).
   const crop = Math.max(0, Math.min(1, (aspect - CROP_FROM) / (CROP_FULL - CROP_FROM)));
-  const nearFloor = crop * (view === "side" ? SIDE_CROP : NEAR_CROP);
-  const farFloor = crop * (view === "side" ? SIDE_CROP : 0);
-  return fitAlong(wideDir(aspect, view), aspect, clear, near, far, nearFloor, farFloor, out, keep);
+  const floor = view === "side" ? crop * SIDE_CROP : 0;
+  return fitAlong(wideDir(aspect, view), aspect, clear, near, far, floor, floor, out, keep, view === "side" ? Infinity : NEAR_SHARE + (NEAR_SHARE_WIDE - NEAR_SHARE) * crop);
 }
 
 /**
@@ -394,7 +380,7 @@ export function printFrame(near: Spot, far: Spot, fallen: Side | null, out: Came
 }
 
 /** fitWide's fit, from direction `dir` (unit, from the scene toward the camera). */
-function fitAlong(dir: Readonly<Vec3>, aspect: number, clear: StageWindow, near: Spot, far: Spot, nearFloor: number, farFloor: number, out: CameraFrame, keep: readonly Readonly<Vec3>[]): CameraFrame {
+function fitAlong(dir: Readonly<Vec3>, aspect: number, clear: StageWindow, near: Spot, far: Spot, nearFloor: number, farFloor: number, out: CameraFrame, keep: readonly Readonly<Vec3>[], nearShare = Infinity): CameraFrame {
   let top = Math.max(0, Math.min(1, clear.top));
   let bottom = Math.max(top, Math.min(1, clear.bottom));
   if (bottom - top < MIN_BAND) {
@@ -418,7 +404,7 @@ function fitAlong(dir: Readonly<Vec3>, aspect: number, clear: StageWindow, near:
 
   const look: Vec3 = [(near.pos[0] + far.pos[0]) / 2, (near.pos[1] + far.pos[1]) / 2 + FIGURE_TOP / 2, (near.pos[2] + far.pos[2]) / 2];
   let dist = 9;
-  for (let round = 0; round < 8; round++) {
+  for (let round = 0; round < 12; round++) {
     const cx = look[0] + dx * dist;
     const cy = look[1] + dy * dist;
     const cz = look[2] + dz * dist;
@@ -426,6 +412,8 @@ function fitAlong(dir: Readonly<Vec3>, aspect: number, clear: StageWindow, near:
     let x1 = -Infinity;
     let y0 = Infinity;
     let y1 = -Infinity;
+    let n0 = Infinity;
+    let n1 = -Infinity;
     for (const s of [near, far])
       for (const ox of [-FIGURE_HALF, FIGURE_HALF])
         for (const oz of [-FIGURE_HALF, FIGURE_HALF])
@@ -440,6 +428,10 @@ function fitAlong(dir: Readonly<Vec3>, aspect: number, clear: StageWindow, near:
             x1 = Math.max(x1, nx);
             y0 = Math.min(y0, ny);
             y1 = Math.max(y1, ny);
+            if (s === near) {
+              n0 = Math.min(n0, ny);
+              n1 = Math.max(n1, ny);
+            }
           }
     for (const p of keep) {
       const vx = p[0] - cx;
@@ -457,7 +449,9 @@ function fitAlong(dir: Readonly<Vec3>, aspect: number, clear: StageWindow, near:
     const sx = ((x0 + x1) / 2) * dist * tanH;
     const sy = ((y0 + y1) / 2 - (yTop + yBot) / 2) * dist * tanV;
     for (let i = 0; i < 3; i++) look[i] += rt[i] * sx + up[i] * sy;
-    dist = Math.max(MIN_DIST, dist * Math.max((x1 - x0) / (2 * xMax), (y1 - y0) / (yTop - yBot)));
+    // The near fighter's share is held too (nearFloor is 0 whenever nearShare is set, so n0..n1 is its whole figure).
+    const share = (n1 - n0) / (nearShare * (yTop - yBot));
+    dist = Math.max(MIN_DIST, dist * Math.max((x1 - x0) / (2 * xMax), (y1 - y0) / (yTop - yBot), share));
   }
   set(out.pos, look[0] + dx * dist, look[1] + dy * dist, look[2] + dz * dist);
   set(out.look, look[0], look[1], look[2]);
@@ -474,16 +468,9 @@ export function shotFrame(shot: CameraShot, ctx: ShotContext, out: CameraFrame):
     case "wide":
       return copyFrame(wide, out);
     case "over-near":
-      overShoulder(ctx.near, ctx.far, out);
-      return out;
+      return leanShot(wide, ctx.far, OVER_LEAN, OVER_PUSH, out);
     case "over-far":
-      overShoulder(ctx.far, ctx.near, out);
-      return out;
-    case "crit-push": {
-      const c = CLOSE["crit-impact"][ctx.view];
-      boxShot(ctx, f, around(ctx, f, c.theta, dir), PUSH_BOX, PUSH_LENS, c.eye, c.aim, out);
-      return out;
-    }
+      return leanShot(wide, ctx.near, OVER_LEAN, OVER_PUSH, out);
     case "ko-orbit": {
       // Start from the side the wide camera sees the fallen fighter, then turn slowly around them.
       const a0 = Math.atan2(wide.pos[2] - f.pos[2], wide.pos[0] - f.pos[0]);
@@ -503,22 +490,14 @@ export function shotFrame(shot: CameraShot, ctx: ShotContext, out: CameraFrame):
       out.fov = wide.fov;
       return out;
     }
-    case "special": {
-      // A hero shot: in front of the caster and off to their right, looking back at them, waist up.
-      const [fx, , fz] = f.facing;
-      const rx = -fz;
-      const rz = fx;
-      set(out.pos, f.pos[0] + fx * SPECIAL_OUT + rx * SPECIAL_SIDE, f.pos[1] + 1.75, f.pos[2] + fz * SPECIAL_OUT + rz * SPECIAL_SIDE);
-      set(out.look, f.pos[0], f.pos[1] + CHEST + 0.15, f.pos[2]);
-      out.fov = 1;
-      return out;
-    }
+    case "special":
+      return leanShot(wide, f, SPECIAL_LEAN, SPECIAL_PUSH, out);
     case "crit-windup":
-    case "crit-impact": {
-      // The windup on the attacker as they coil; the impact on the one hit, from the attacker's side.
-      const c = CLOSE[shot][ctx.view];
-      const creep = (shot === "crit-windup" ? WINDUP_CREEP : IMPACT_CREEP) * ease(ctx.t / PUSH_SEC);
-      boxShot(ctx, f, around(ctx, f, c.theta, dir), c.box, c.lens, c.eye, c.aim, out, creep);
+    case "crit-impact":
+    case "crit-push": {
+      // The windup on the attacker as they coil; the impact and the push on the one hit.
+      const c = CRIT[shot];
+      leanShot(wide, f, c.lean, c.push + c.creep * ease(ctx.t / PUSH_SEC), out);
       out.roll = c.roll;
       return out;
     }

@@ -195,8 +195,8 @@ export type CameraShot =
   | "ko-orbit"
   | "dice"
   | "special"
-  // The cinematic pass. crit-windup: low and tight on the attacker (focus.caster) as they coil.
-  // crit-impact: a hard cut to a low angle across the target (focus.hit) as the blow lands.
+  // The cinematic pass. crit-windup: a two-shot leaning to the attacker (focus.caster) as they coil.
+  // crit-impact: a harder lean to the target (focus.hit), rolled, as the blow lands.
   // finisher: the knockout blow from the ground, slowly circling the one who falls (focus.ko).
   // victory: the winner's hero shot (focus.winner), low, pushing in. intro: a crane from high over
   // the far end down to the wide shot, before turn 1.
