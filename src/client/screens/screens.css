@@ -1,0 +1,292 @@
+/* Shared by the game screens: the header line (Header.tsx), Versus and Result. */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  flex: none;
+}
+.app-header-day {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.2;
+}
+/* Narrow phones keep the day on one line; the post around the game already names it. */
+@media (max-width: 400px) {
+  .app-header-brand {
+    display: none;
+  }
+}
+.app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* ---- Versus ---- */
+.vs-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+}
+.vs-rival {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.vs-name {
+  font-size: clamp(28px, 4.6dvh, 40px);
+  margin: 0;
+}
+.vs-sub {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.vs-hands {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vs-hand-title {
+  margin: 0 0 4px;
+}
+.vs-hand[data-who='rival'] .vs-hand-title {
+  color: #f08a7e;
+}
+.vs-hand[data-who='you'] .vs-hand-title {
+  color: #8fb8ff;
+}
+/* Six cards across the column, as big as the height allows. */
+.vs-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+}
+.vs-row .cs-hand {
+  --w: clamp(44px, min((min(100vw, 560px) - 64px) / 6, 10.5dvh), 96px);
+}
+.vs-read {
+  padding: 8px 12px;
+  min-height: 74px;
+}
+.vs-hint {
+  display: block;
+  text-align: left;
+}
+.vs-reading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vs-reading-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.vs-reading-name {
+  font-size: 16px;
+}
+.vs-start {
+  flex: none;
+}
+
+/* Wide: the rival on the left, both hands on the right, the button under the hands. */
+.screen.vs[data-layout='wide'] {
+  max-width: 1240px;
+  padding: 14px 24px 18px;
+}
+.vs[data-layout='wide'] .vs-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 32px;
+}
+.vs[data-layout='wide'] .vs-name {
+  font-size: clamp(36px, 6dvh, 56px);
+}
+.vs[data-layout='wide'] .vs-sub {
+  font-size: 17px;
+  max-width: 340px;
+}
+.vs[data-layout='wide'] .vs-hands {
+  gap: clamp(10px, 2.4dvh, 24px);
+}
+.vs[data-layout='wide'] .vs-row .cs-hand {
+  --w: clamp(60px, min((min(100vw, 1240px) * 0.6 - 60px) / 6, 15dvh), 150px);
+}
+.vs[data-layout='wide'] .vs-read {
+  min-height: 96px;
+  padding: 12px 16px;
+}
+.vs[data-layout='wide'] .vs-reading-name {
+  font-size: 19px;
+}
+.vs[data-layout='wide'] .vs-read .dr-stat {
+  font-size: 14px;
+}
+.vs[data-layout='wide'] .vs-read .dr-effect,
+.vs[data-layout='wide'] .vs-read .dr-bonus,
+.vs[data-layout='wide'] .vs-hint {
+  font-size: 16px;
+}
+.vs[data-layout='wide'] .vs-start {
+  align-self: flex-end;
+  width: min(100%, calc((100% - 32px) * 0.6));
+}
+
+/* ---- Result ---- */
+.rs-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.rs-top,
+.rs-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.rs-verdict {
+  font-size: clamp(30px, 5.2dvh, 40px);
+  margin: 0;
+}
+.rs-total {
+  font-size: clamp(40px, 7dvh, 56px);
+  line-height: 1;
+}
+.rs-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.rs-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+.rs-tabs {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.rs-tabs .chip-btn {
+  min-height: 44px;
+}
+/* Sized to its content, scrolling inside when the screen is short. */
+.rs-box {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 8px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--hud-panel-2);
+  border-radius: 12px;
+}
+.rs-next {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: center;
+}
+.rs-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+.rs-share {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Short phones: the portrait and the big words shrink so the breakdown keeps its room. */
+@media (max-height: 700px) {
+  .rs-top .portrait,
+  .rs-top img {
+    max-width: 48px;
+    max-height: 48px;
+  }
+  .rs-card {
+    gap: 6px;
+  }
+  .vs[data-layout='phone'] .vs-rival .portrait,
+  .vs[data-layout='phone'] .vs-rival img {
+    max-width: 64px;
+    max-height: 64px;
+  }
+}
+
+/* Wide: verdict and score on the left, the breakdown or board on the right, the buttons side by side. */
+.screen.rs[data-layout='wide'] {
+  max-width: 1040px;
+  padding: 14px 24px 18px;
+}
+.rs[data-layout='wide'] .rs-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  row-gap: 16px;
+  grid-template-areas: 'top detail' 'score detail' 'next detail';
+  align-items: center;
+  column-gap: 32px;
+  padding: 20px 28px;
+}
+.rs[data-layout='wide'] .rs-top {
+  grid-area: top;
+  align-self: end;
+}
+.rs[data-layout='wide'] .rs-score {
+  grid-area: score;
+}
+.rs[data-layout='wide'] .rs-next {
+  grid-area: next;
+  align-self: start;
+  font-size: 16px;
+}
+.rs[data-layout='wide'] .rs-detail {
+  grid-area: detail;
+  align-self: stretch;
+  justify-content: center;
+}
+.rs[data-layout='wide'] .rs-verdict {
+  font-size: clamp(40px, 7dvh, 60px);
+}
+.rs[data-layout='wide'] .rs-total {
+  font-size: clamp(56px, 10dvh, 88px);
+}
+.rs[data-layout='wide'] .rs-actions {
+  flex-direction: row;
+  align-items: flex-start;
+}
+.rs[data-layout='wide'] .rs-actions > * {
+  flex: 1 1 0;
+}
+
+/* Wide: the card keeps to its content and the whole result sits centered in the height. */
+.rs[data-layout='wide'] .rs-card { margin-top: auto; }
+.rs[data-layout='wide'] .rs-actions { margin-bottom: auto; }
+/* Versus likewise: rival, hands and the start button sit together in the middle of the height. */
+.vs[data-layout='wide'] .vs-body { flex: 0 1 auto; margin-top: auto; }
+.vs[data-layout='wide'] .vs-start { margin-top: 24px; margin-bottom: auto; }
+.rs[data-layout='wide'] .rs-card { flex: 0 1 auto; min-height: min(520px, 70dvh); }

@@ -1,70 +1,83 @@
 // Before the duel: who the rival is and both drafted hands face up. Tap any card to read it.
+// A phone stacks rival, hands and the reading line in one column; a wide screen puts the rival on
+// the left and the two hands on the right, both using the full height.
 import { useState } from 'react';
-import { Swords } from 'lucide-react';
+import { Hourglass, Swords } from 'lucide-react';
 import type { DayState } from '../../shared/api';
 import { fighterName } from '../../shared/daily/rival';
 import { pickedHand, rivalHand } from '../../shared/daily/run';
 import { Card } from '../card/Card';
-import type { CardFace } from '../card/cardModel';
-import { handFaces } from '../faces';
+import { kindOf, type CardFace } from '../card/cardModel';
+import { effectExtras, handFaces, kindWord, powerLine, waitLine } from '../faces';
+import { useLayout } from '../layout';
 import { Portrait } from '../ui';
 import type { Snapshot } from '../useRun';
 import { Header } from './Header';
+import './draft.css';
+import './screens.css';
 
 export function Versus({ day, snap, onStart }: { day: DayState; snap: Snapshot; onStart: () => void }) {
+  const { mode } = useLayout();
   const theirs = handFaces(rivalHand(snap.run));
   const mine = handFaces(pickedHand(snap.run));
-  const [read, setRead] = useState<CardFace | null>(null);
-  const row = (faces: CardFace[], who: string) => (
-    <div style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }} role="group" aria-label={who}>
-      {faces.map((f) => (
-        <Card key={f.key} face={f} size="hand" state={read === f ? 'lifted' : 'ready'} onTap={() => setRead(f)} />
-      ))}
-    </div>
+  const [read, setRead] = useState<{ who: 'you' | 'rival'; key: string; face: CardFace } | null>(null);
+  const name = fighterName(day.rival.fighter);
+
+  const row = (faces: CardFace[], who: 'you' | 'rival') => (
+    <section className="vs-hand" data-who={who}>
+      <div className="eyebrow vs-hand-title">{who === 'you' ? 'Your hand' : `The ${name}'s hand`}</div>
+      <div className="vs-row" role="group" aria-label={who === 'you' ? 'Your hand' : 'Their hand'}>
+        {faces.map((f) => (
+          <Card key={f.key} face={f} size="hand" state={read?.who === who && read.key === f.key ? 'lifted' : 'ready'} onTap={() => setRead({ who, key: f.key, face: f })} />
+        ))}
+      </div>
+    </section>
   );
 
   return (
-    <div className="screen fade-in">
+    <div className="screen vs fade-in" data-layout={mode}>
       <Header day={day} mode={snap.mode} />
-      <div className="grow center" style={{ gap: 10 }}>
-        <Portrait fighter={day.rival.fighter} size={112} />
-        <div className="center" style={{ gap: 2 }}>
-          <span className="eyebrow">Today's rival</span>
-          <h1 className="display" style={{ fontSize: 34, margin: 0 }}>
-            The {fighterName(day.rival.fighter)}
-          </h1>
-          <span className="dim" style={{ fontSize: 15 }}>
-            Their hand is the cards you left them and the ones they chose
-          </span>
-        </div>
-        <div style={{ width: '100%' }}>
-          <div className="eyebrow" style={{ marginBottom: 4 }}>
-            Their hand
+      <div className="vs-body">
+        <div className="vs-rival">
+          <Portrait fighter={day.rival.fighter} size={mode === 'wide' ? 168 : 96} />
+          <div className="center" style={{ gap: 2 }}>
+            <span className="eyebrow">Today's rival</span>
+            <h1 className="display vs-name">The {name}</h1>
+            <span className="dim vs-sub">Their hand is the cards you gave them and the ones they kept.</span>
           </div>
-          {row(theirs, 'Their hand')}
         </div>
-        <div style={{ width: '100%' }}>
-          <div className="eyebrow" style={{ marginBottom: 4 }}>
-            Your hand
+        <div className="vs-hands">
+          {row(theirs, 'rival')}
+          {row(mine, 'you')}
+          <div className="panel vs-read" aria-live="polite">
+            {read ? <Reading face={read.face} /> : <span className="hint vs-hint">Each turn you both pick a move at the same time. Bring their health to zero to win. Tap a card to read it.</span>}
           </div>
-          {row(mine, 'Your hand')}
-        </div>
-        <div className="panel" style={{ width: '100%', padding: '8px 12px', minHeight: 58 }} aria-live="polite">
-          {read ? (
-            <>
-              <strong style={{ fontSize: 16 }}>{read.name}</strong>
-              <span style={{ fontSize: 15 }}>: {read.preview}</span>
-            </>
-          ) : (
-            <span className="hint" style={{ display: 'block', textAlign: 'left' }}>
-              Each turn you both pick a move at the same time. Bring their health to zero to win. Tap a card to read it.
-            </span>
-          )}
         </div>
       </div>
-      <button type="button" className="btn btn-wide" onClick={onStart}>
+      <button type="button" className="btn btn-wide vs-start" onClick={onStart}>
         <Swords className="btn-icon" aria-hidden="true" /> Start the duel
       </button>
+    </div>
+  );
+}
+
+/** The tapped card in plain words: what it does, how long it waits, and any bonus. */
+function Reading({ face }: { face: CardFace }) {
+  const power = powerLine(face);
+  const extras = effectExtras(face);
+  return (
+    <div className="vs-reading">
+      <div className="vs-reading-head">
+        <strong className="vs-reading-name">{face.name}</strong>
+        <span className="dr-stat dr-stat-strong" data-kind={kindOf(face.glyph)}>
+          {power ?? kindWord(face)}
+        </span>
+        <span className="dr-stat">
+          {power && <Hourglass aria-hidden="true" />} {waitLine(face)}
+        </span>
+      </div>
+      {extras && <p className="dr-effect">{extras}</p>}
+      {face.gildedText && <p className="dr-bonus">Bonus: {face.gildedText}</p>}
     </div>
   );
 }

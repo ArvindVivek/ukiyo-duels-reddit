@@ -1,0 +1,369 @@
+/* How to play (Tutorial.tsx): a full-screen sheet over everything, its own controls only. */
+
+.tut {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: rgb(14 10 8 / 0.94);
+  animation: fade-in 200ms ease both;
+}
+.tut-sheet {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+  gap: 10px;
+  min-height: 0;
+}
+.tut-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+.tut-dots {
+  display: flex;
+  gap: 6px;
+}
+.tut-dot {
+  width: 26px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hud-line);
+}
+.tut-dot[data-on] {
+  background: var(--hud-gold);
+}
+.tut-skip {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.tut-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.tut-foot {
+  flex: none;
+  display: flex;
+  justify-content: center;
+}
+.tut-foot .btn {
+  max-width: 480px;
+}
+
+.tut-step {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  animation: fade-in 240ms ease both;
+}
+.tut-title {
+  margin: 0;
+  font-size: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tut-title-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--hud-gold);
+}
+.tut-text {
+  margin: 0;
+  max-width: 34em;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--hud-text);
+}
+.tut-text b,
+.tut-after b {
+  color: var(--hud-gold);
+}
+.tut-inline-icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: -2px;
+  color: var(--hud-gold);
+}
+.tut-after {
+  margin: 0;
+  max-width: 34em;
+  min-height: 2.7em;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--hud-text);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.tut-after[data-show] {
+  opacity: 1;
+}
+
+/* step 1 */
+.tut-pair {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.tut-pair .cs-draft {
+  --w: clamp(96px, min(36vw, 22dvh), 170px);
+}
+.tut-offer {
+  line-height: 0;
+}
+.tut-offer[data-gone] .uc-card {
+  visibility: hidden;
+}
+.tut-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 320px);
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.3);
+  border: 1px solid var(--hud-line);
+}
+.tut-tray-label {
+  flex: 1;
+  text-align: left;
+  font-weight: 600;
+  font-size: 15px;
+}
+.tut-you {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--you);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tut-tray-slot {
+  line-height: 0;
+}
+.tut-tray-slot .cs-tile {
+  --w: 44px;
+}
+.tut-tray-empty {
+  display: block;
+  width: 44px;
+  height: 48px;
+  border-radius: 8px;
+  border: 2px dashed var(--hud-line);
+}
+
+/* step 2 */
+.tut-moves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+.tut-move {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.tut-moves .cs-hand,
+.tut-wait .cs-hand {
+  --w: clamp(56px, min(19vw, 11dvh), 104px);
+}
+.tut-move-text {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--hud-text);
+}
+.tut-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  max-width: 560px;
+}
+.tut-wait-cards {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tut-wait-arrow {
+  width: 24px;
+  height: 24px;
+  color: var(--hud-dim);
+}
+.tut-wait-hi {
+  line-height: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--hud-gold);
+  animation: tut-glow 1.4s ease-in-out infinite;
+}
+@keyframes tut-glow {
+  50% {
+    box-shadow: 0 0 0 6px rgb(247 185 62 / 0.45);
+  }
+}
+
+/* step 3 */
+.tut-arena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+/* The stage fills this box; the tutorial draws its own health line over it (the stage has no HUD). */
+.tut-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(150px, 30dvh, 340px);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+}
+.tut-stage > :first-child {
+  position: absolute;
+  inset: 0;
+}
+/* You top-left, the rival top-right, as in the duel. */
+.tut-fighter {
+  position: absolute;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(calc(50% - 12px), 260px);
+  padding: 5px 8px 5px 5px;
+  border-radius: 14px;
+  background: rgb(14 10 8 / 0.78);
+  border: 1px solid var(--hud-line);
+}
+.tut-fighter[data-who='you'] {
+  left: 8px;
+}
+.tut-fighter[data-who='rival'] {
+  right: 8px;
+}
+.tut-you-badge {
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+}
+.tut-fighter-hud {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+.tut-fighter[data-hit] .portrait {
+  animation: shake 420ms ease both;
+}
+.tut-fighter .hp {
+  width: 100%;
+}
+.tut-fighter-name {
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Under the health panel's right end, clear of the bar's numbers. */
+.tut-float {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 14px;
+  font-family: var(--font-duel-display), system-ui, sans-serif;
+  font-size: 34px;
+  color: #ff6b5b;
+  text-shadow: 0 3px 0 var(--ink-line);
+  animation: tut-float 1s ease-out both;
+  pointer-events: none;
+}
+@keyframes tut-float {
+  from {
+    transform: translateY(10px) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(0) scale(1.15);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-22px) scale(1);
+    opacity: 1;
+  }
+}
+.tut-play .cs-hand {
+  --w: clamp(84px, min(28vw, 16dvh), 130px);
+}
+.tut-play:not([data-played]) .uc-card {
+  animation: tut-glow 1.4s ease-in-out infinite;
+  border-radius: 12px;
+}
+
+/* step 4 */
+.tut-score {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 34em;
+  text-align: left;
+}
+.tut-score li {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.tut-score b {
+  color: var(--hud-gold);
+}
+
+@media (min-width: 900px) {
+  .tut-title {
+    font-size: 40px;
+  }
+  .tut-text,
+  .tut-score li {
+    font-size: 19px;
+  }
+  .tut-after {
+    font-size: 17px;
+  }
+}
+
+/* Short screens: the stage gives up height so the lesson line stays clear of the Next button. */
+@media (max-height: 700px) {
+  .tut-stage {
+    height: clamp(120px, 22dvh, 200px);
+  }
+}
