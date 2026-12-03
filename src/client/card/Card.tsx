@@ -150,6 +150,11 @@ export function Card({ face, state = 'ready', size = 'hand', onTap, className }:
   );
 }
 
+/** A card face down: the rival's pick in flight, before its reveal. */
+export function CardBack({ size = 'reveal' }: { size?: CardSize }) {
+  return <span className={`uc-back cs-${size}`} role="img" aria-label="A card, face down" />;
+}
+
 /** An empty hand slot in the draft tray. */
 export function EmptySlot({ ability, size = 'tile' }: { ability: boolean; size?: CardSize }) {
   return <span className={`uc-empty cs-${size}`} data-ability={ability ? '' : undefined} aria-label={ability ? 'Empty ability slot' : 'Empty card slot'} role="img" />;

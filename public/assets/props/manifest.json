@@ -1,0 +1,4046 @@
+{
+ "version": 1,
+ "frame": "Hand frame of client/three/propModels.ts: grip at the origin; hand mounts as authored (blades along +z, shield faces -y); upright and tip mounts stand up +y with their front toward +z. Materials are '<mesh>:<role>' with extras {role, pigment, shade, ink}; a card's variant recolors roles by name.",
+ "meshes": {
+  "bamboo": {
+   "file": "/assets/props/bamboo.glb",
+   "tris": 2368,
+   "bytes": 27676,
+   "cls": "shield-plank",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.278,
+     -0.228,
+     -0.44
+    ],
+    [
+     0.254,
+     -0.082,
+     0.468
+    ]
+   ],
+   "roles": {
+    "cane": {
+     "pigment": "#a9bf5a",
+     "shade": "matte",
+     "ink": true
+    },
+    "node": {
+     "pigment": "#6f8a32",
+     "shade": "matte",
+     "ink": true
+    },
+    "cut": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "rope": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "bandage": {
+   "file": "/assets/props/bandage.glb",
+   "tris": 1656,
+   "bytes": 22328,
+   "cls": "scroll",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.073,
+     -0.127,
+     -0.122
+    ],
+    [
+     0.073,
+     0.03,
+     0.08
+    ]
+   ],
+   "roles": {
+    "cloth": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "stripe": {
+     "pigment": "#2c3566",
+     "shade": "matte",
+     "ink": true
+    },
+    "layers": {
+     "pigment": "#dccaa6",
+     "shade": "matte",
+     "ink": true
+    },
+    "thread": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "bonsho": {
+   "file": "/assets/props/bonsho.glb",
+   "tris": 2808,
+   "bytes": 40920,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.111,
+     -0.153,
+     -0.26
+    ],
+    [
+     0.111,
+     0.071,
+     0.115
+    ]
+   ],
+   "roles": {
+    "bronze": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#c28a52",
+     "shade": "metal",
+     "ink": true
+    },
+    "boss": {
+     "pigment": "#f0cf6a",
+     "shade": "metal",
+     "ink": true
+    },
+    "seat": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "mouth": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "bowl": {
+   "file": "/assets/props/bowl.glb",
+   "tris": 1376,
+   "bytes": 25820,
+   "cls": "bowl",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.086,
+     -0.086,
+     0.0
+    ],
+    [
+     0.086,
+     0.086,
+     0.22
+    ]
+   ],
+   "roles": {
+    "outer": {
+     "pigment": "#1c1b20",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "inner": {
+     "pigment": "#9c2d1c",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "soup": {
+     "pigment": "#a8682e",
+     "shade": "matte",
+     "ink": true
+    },
+    "tofu": {
+     "pigment": "#fbf7ee",
+     "shade": "matte",
+     "ink": true
+    },
+    "wakame": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": true
+    },
+    "onion": {
+     "pigment": "#9cbc5a",
+     "shade": "matte",
+     "ink": true
+    },
+    "steam": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": false
+    },
+    "rim": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "club": {
+   "file": "/assets/props/club.glb",
+   "tris": 1304,
+   "bytes": 15492,
+   "cls": "heavy",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.078,
+     -0.08,
+     -0.187
+    ],
+    [
+     0.071,
+     0.079,
+     0.742
+    ]
+   ],
+   "roles": {
+    "wood": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "knot": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "crate": {
+   "file": "/assets/props/crate.glb",
+   "tris": 1736,
+   "bytes": 31704,
+   "cls": "shield-plank",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.24,
+     -0.487,
+     -0.275
+    ],
+    [
+     0.24,
+     -0.06,
+     0.195
+    ]
+   ],
+   "roles": {
+    "slat": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "frame": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "mark": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    },
+    "nail": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "crossbow": {
+   "file": "/assets/props/crossbow.glb",
+   "tris": 692,
+   "bytes": 16684,
+   "cls": "crossbow",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.367,
+     -0.592,
+     -0.09
+    ],
+    [
+     0.367,
+     0.13,
+     0.075
+    ]
+   ],
+   "roles": {
+    "stock": {
+     "pigment": "#9a6a43",
+     "shade": "matte",
+     "ink": true
+    },
+    "butt": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "prod": {
+     "pigment": "#3a3840",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "fitting": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    },
+    "string": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": false
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "rail": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "dagger": {
+   "file": "/assets/props/dagger.glb",
+   "tris": 1012,
+   "bytes": 16600,
+   "cls": "dagger",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.032,
+     -0.084,
+     -0.119
+    ],
+    [
+     0.032,
+     0.084,
+     0.365
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "guard": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#8a5532",
+     "shade": "matte",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#5a3420",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "dango": {
+   "file": "/assets/props/dango.glb",
+   "tris": 888,
+   "bytes": 11624,
+   "cls": "food",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.036,
+     -0.036,
+     -0.02
+    ],
+    [
+     0.036,
+     0.036,
+     0.27
+    ]
+   ],
+   "roles": {
+    "skewer": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "pink": {
+     "pigment": "#f4a6b8",
+     "shade": "matte",
+     "ink": true
+    },
+    "white": {
+     "pigment": "#fbf7ee",
+     "shade": "matte",
+     "ink": true
+    },
+    "green": {
+     "pigment": "#8fae4a",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "dicepair": {
+   "file": "/assets/props/dicepair.glb",
+   "tris": 3064,
+   "bytes": 34620,
+   "cls": "dice",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.088,
+     -0.116,
+     -0.018
+    ],
+    [
+     0.093,
+     -0.007,
+     0.107
+    ]
+   ],
+   "roles": {
+    "body": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": true
+    },
+    "pip": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": false
+    },
+    "pipRed": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    },
+    "body2": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "pip2": {
+     "pigment": "#f0cf6a",
+     "shade": "metal",
+     "ink": false
+    }
+   }
+  },
+  "die": {
+   "file": "/assets/props/die.glb",
+   "tris": 1532,
+   "bytes": 18228,
+   "cls": "dice",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.042,
+     -0.094,
+     -0.012
+    ],
+    [
+     0.042,
+     -0.008,
+     0.072
+    ]
+   ],
+   "roles": {
+    "body": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": true
+    },
+    "pip": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": false
+    },
+    "pipRed": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "door": {
+   "file": "/assets/props/door.glb",
+   "tris": 940,
+   "bytes": 20308,
+   "cls": "shield-plank",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.285,
+     -0.195,
+     -0.42
+    ],
+    [
+     0.275,
+     -0.122,
+     0.4
+    ]
+   ],
+   "roles": {
+    "board": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "boardDark": {
+     "pigment": "#9a6a43",
+     "shade": "matte",
+     "ink": true
+    },
+    "batten": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "iron": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "ofuda": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "ink": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "dou": {
+   "file": "/assets/props/dou.glb",
+   "tris": 1660,
+   "bytes": 31336,
+   "cls": "shield-tower",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.28,
+     -0.285,
+     -0.682
+    ],
+    [
+     0.28,
+     -0.038,
+     0.287
+    ]
+   ],
+   "roles": {
+    "lame": {
+     "pigment": "#1f3a5f",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "lace": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "plate": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "strap": {
+     "pigment": "#13253f",
+     "shade": "matte",
+     "ink": true
+    },
+    "knot": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "firecracker": {
+   "file": "/assets/props/firecracker.glb",
+   "tris": 1308,
+   "bytes": 22040,
+   "cls": "thrown",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.062,
+     -0.085,
+     -0.02
+    ],
+    [
+     0.07,
+     0.025,
+     0.35
+    ]
+   ],
+   "roles": {
+    "paper": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "paperDark": {
+     "pigment": "#9c2d1c",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "cap": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "fuse": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": true
+    },
+    "spark": {
+     "pigment": "#f0cf6a",
+     "shade": "glow",
+     "ink": false
+    },
+    "sparkHot": {
+     "pigment": "#e8762a",
+     "shade": "glow",
+     "ink": false
+    }
+   }
+  },
+  "ginseng": {
+   "file": "/assets/props/ginseng.glb",
+   "tris": 1958,
+   "bytes": 31092,
+   "cls": "food",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.065,
+     -0.049,
+     -0.001
+    ],
+    [
+     0.065,
+     0.049,
+     0.319
+    ]
+   ],
+   "roles": {
+    "root": {
+     "pigment": "#e9c9a3",
+     "shade": "matte",
+     "ink": true
+    },
+    "ring": {
+     "pigment": "#c4862f",
+     "shade": "matte",
+     "ink": false
+    },
+    "hair": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "leaf": {
+     "pigment": "#5f9a3e",
+     "shade": "matte",
+     "ink": true
+    },
+    "stem": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": true
+    },
+    "berry": {
+     "pigment": "#a3263a",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "greatshield": {
+   "file": "/assets/props/greatshield.glb",
+   "tris": 2824,
+   "bytes": 39988,
+   "cls": "shield-tower",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.33,
+     -0.258,
+     -0.78
+    ],
+    [
+     0.33,
+     -0.13,
+     0.3
+    ]
+   ],
+   "roles": {
+    "face": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "rim": {
+     "pigment": "#6c7380",
+     "shade": "metal",
+     "ink": true
+    },
+    "crest": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "heart": {
+     "pigment": "#d4452b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "horagai": {
+   "file": "/assets/props/horagai.glb",
+   "tris": 1684,
+   "bytes": 24600,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.193,
+     -0.151,
+     -0.088
+    ],
+    [
+     0.231,
+     0.031,
+     0.237
+    ]
+   ],
+   "roles": {
+    "shell": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#c4862f",
+     "shade": "matte",
+     "ink": false
+    },
+    "mouth": {
+     "pigment": "#f6a68a",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "brass": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "tassel": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "hyotan": {
+   "file": "/assets/props/hyotan.glb",
+   "tris": 960,
+   "bytes": 14152,
+   "cls": "bottle",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.068,
+     -0.076,
+     0.0
+    ],
+    [
+     0.068,
+     0.067,
+     0.242
+    ]
+   ],
+   "roles": {
+    "gourd": {
+     "pigment": "#c4862f",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "cork": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "cap": {
+     "pigment": "#8a4a2e",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "imo": {
+   "file": "/assets/props/imo.glb",
+   "tris": 482,
+   "bytes": 9188,
+   "cls": "food",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.055,
+     -0.054,
+     -0.001
+    ],
+    [
+     0.063,
+     0.054,
+     0.312
+    ]
+   ],
+   "roles": {
+    "skin": {
+     "pigment": "#5b3256",
+     "shade": "matte",
+     "ink": true
+    },
+    "flesh": {
+     "pigment": "#f2a51f",
+     "shade": "matte",
+     "ink": true
+    },
+    "char": {
+     "pigment": "#3a3840",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "inro": {
+   "file": "/assets/props/inro.glb",
+   "tris": 1228,
+   "bytes": 18472,
+   "cls": "bottle",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.063,
+     -0.031,
+     0.0
+    ],
+    [
+     0.063,
+     0.025,
+     0.27
+    ]
+   ],
+   "roles": {
+    "case": {
+     "pigment": "#1c1b20",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "gold": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "bead": {
+     "pigment": "#3f9b6b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "toggle": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "jar": {
+   "file": "/assets/props/jar.glb",
+   "tris": 1152,
+   "bytes": 18764,
+   "cls": "bottle",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.07,
+     -0.072,
+     0.0
+    ],
+    [
+     0.075,
+     0.086,
+     0.175
+    ]
+   ],
+   "roles": {
+    "pot": {
+     "pigment": "#3f9b6b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "lid": {
+     "pigment": "#5e3d27",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "label": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "salve": {
+     "pigment": "#9cbc5a",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "jumonji": {
+   "file": "/assets/props/jumonji.glb",
+   "tris": 716,
+   "bytes": 15332,
+   "cls": "polearm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.034,
+     -0.262,
+     -0.68
+    ],
+    [
+     0.034,
+     0.262,
+     1.71
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "shaft": {
+     "pigment": "#5e3d27",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "fitting": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "tassel": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "kabuto": {
+   "file": "/assets/props/kabuto.glb",
+   "tris": 2420,
+   "bytes": 41080,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.213,
+     -0.274,
+     -0.159
+    ],
+    [
+     0.171,
+     0.153,
+     0.176
+    ]
+   ],
+   "roles": {
+    "bowl": {
+     "pigment": "#13253f",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "rib": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "lame": {
+     "pigment": "#1f3a5f",
+     "shade": "matte",
+     "ink": true
+    },
+    "lace": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "horns": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "crest": {
+     "pigment": "#d4452b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "lining": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "kama": {
+   "file": "/assets/props/kama.glb",
+   "tris": 725,
+   "bytes": 14336,
+   "cls": "blade",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.032,
+     -0.24,
+     -0.166
+    ],
+    [
+     0.032,
+     0.032,
+     0.285
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "handle": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "fitting": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "kanabo": {
+   "file": "/assets/props/kanabo.glb",
+   "tris": 2288,
+   "bytes": 35960,
+   "cls": "heavy",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.117,
+     -0.117,
+     -0.17
+    ],
+    [
+     0.117,
+     0.117,
+     0.875
+    ]
+   ],
+   "roles": {
+    "body": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#8e8a84",
+     "shade": "metal",
+     "ink": true
+    },
+    "stud": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "kasa": {
+   "file": "/assets/props/kasa.glb",
+   "tris": 1732,
+   "bytes": 23828,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.306,
+     -0.208,
+     -0.286
+    ],
+    [
+     0.306,
+     0.082,
+     0.326
+    ]
+   ],
+   "roles": {
+    "straw": {
+     "pigment": "#d9b45a",
+     "shade": "matte",
+     "ink": true
+    },
+    "weave": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "katana": {
+   "file": "/assets/props/katana.glb",
+   "tris": 985,
+   "bytes": 20936,
+   "cls": "blade",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.077,
+     -0.094,
+     -0.116
+    ],
+    [
+     0.077,
+     0.089,
+     0.897
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "guard": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#2c3566",
+     "shade": "matte",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "fitting": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "kote": {
+   "file": "/assets/props/kote.glb",
+   "tris": 2104,
+   "bytes": 36124,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.098,
+     -0.168,
+     -0.225
+    ],
+    [
+     0.098,
+     0.037,
+     0.15
+    ]
+   ],
+   "roles": {
+    "sleeve": {
+     "pigment": "#2c3566",
+     "shade": "matte",
+     "ink": true
+    },
+    "plate": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "knuckle": {
+     "pigment": "#f0cf6a",
+     "shade": "metal",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "kunai": {
+   "file": "/assets/props/kunai.glb",
+   "tris": 880,
+   "bytes": 17068,
+   "cls": "thrown",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.021,
+     -0.04,
+     -0.282
+    ],
+    [
+     0.024,
+     0.04,
+     0.26
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#6c7380",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#3a3840",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "ring": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "tag": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "leechblade": {
+   "file": "/assets/props/leechblade.glb",
+   "tris": 1241,
+   "bytes": 25020,
+   "cls": "blade",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.033,
+     -0.119,
+     -0.116
+    ],
+    [
+     0.033,
+     0.119,
+     0.83
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#3a3840",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#a3263a",
+     "shade": "glow",
+     "ink": true
+    },
+    "teeth": {
+     "pigment": "#8e8a84",
+     "shade": "metal",
+     "ink": true
+    },
+    "guard": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "gem": {
+     "pigment": "#7c1626",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#a3263a",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "lotuscup": {
+   "file": "/assets/props/lotuscup.glb",
+   "tris": 2340,
+   "bytes": 29252,
+   "cls": "cup",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.123,
+     -0.123,
+     0.0
+    ],
+    [
+     0.123,
+     0.123,
+     0.094
+    ]
+   ],
+   "roles": {
+    "petal": {
+     "pigment": "#f4a6b8",
+     "shade": "matte",
+     "ink": true
+    },
+    "innerPetal": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": true
+    },
+    "tea": {
+     "pigment": "#d9a441",
+     "shade": "matte",
+     "ink": true
+    },
+    "pad": {
+     "pigment": "#3f9b6b",
+     "shade": "matte",
+     "ink": true
+    },
+    "padVein": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": false
+    },
+    "cup": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "masakari": {
+   "file": "/assets/props/masakari.glb",
+   "tris": 1036,
+   "bytes": 17104,
+   "cls": "heavy",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.032,
+     -0.3,
+     -0.201
+    ],
+    [
+     0.032,
+     0.05,
+     0.71
+    ]
+   ],
+   "roles": {
+    "head": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "haft": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#5a3420",
+     "shade": "matte",
+     "ink": true
+    },
+    "wedge": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "mirror": {
+   "file": "/assets/props/mirror.glb",
+   "tris": 2000,
+   "bytes": 29296,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.121,
+     -0.082,
+     -0.06
+    ],
+    [
+     0.121,
+     -0.038,
+     0.322
+    ]
+   ],
+   "roles": {
+    "face": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "glint": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": false
+    },
+    "bronze": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#f0cf6a",
+     "shade": "metal",
+     "ink": true
+    },
+    "handle": {
+     "pigment": "#5e3d27",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "naginata": {
+   "file": "/assets/props/naginata.glb",
+   "tris": 949,
+   "bytes": 16052,
+   "cls": "polearm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.05,
+     -0.129,
+     -0.68
+    ],
+    [
+     0.05,
+     0.136,
+     1.747
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "shaft": {
+     "pigment": "#8a4a2e",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "fitting": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "tassel": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "noodlebowl": {
+   "file": "/assets/props/noodlebowl.glb",
+   "tris": 2638,
+   "bytes": 42540,
+   "cls": "bowl",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.141,
+     -0.1,
+     0.0
+    ],
+    [
+     0.13,
+     0.1,
+     0.11
+    ]
+   ],
+   "roles": {
+    "outer": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "inner": {
+     "pigment": "#dccaa6",
+     "shade": "matte",
+     "ink": true
+    },
+    "broth": {
+     "pigment": "#a8682e",
+     "shade": "matte",
+     "ink": true
+    },
+    "noodle": {
+     "pigment": "#f7f0de",
+     "shade": "matte",
+     "ink": true
+    },
+    "eggWhite": {
+     "pigment": "#fbf7ee",
+     "shade": "matte",
+     "ink": true
+    },
+    "yolk": {
+     "pigment": "#f2a51f",
+     "shade": "matte",
+     "ink": true
+    },
+    "swirl": {
+     "pigment": "#f4a6b8",
+     "shade": "matte",
+     "ink": false
+    },
+    "nori": {
+     "pigment": "#1f2a22",
+     "shade": "matte",
+     "ink": true
+    },
+    "onion": {
+     "pigment": "#9cbc5a",
+     "shade": "matte",
+     "ink": true
+    },
+    "chopsticks": {
+     "pigment": "#8a4a2e",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "oakshield": {
+   "file": "/assets/props/oakshield.glb",
+   "tris": 1788,
+   "bytes": 24872,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.298,
+     -0.154,
+     -0.278
+    ],
+    [
+     0.298,
+     -0.04,
+     0.318
+    ]
+   ],
+   "roles": {
+    "board": {
+     "pigment": "#9a6a43",
+     "shade": "matte",
+     "ink": true
+    },
+    "boardLight": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "iron": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "nail": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "omamori": {
+   "file": "/assets/props/omamori.glb",
+   "tris": 1368,
+   "bytes": 22800,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.065,
+     -0.08,
+     -0.06
+    ],
+    [
+     0.065,
+     -0.045,
+     0.228
+    ]
+   ],
+   "roles": {
+    "cloth": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "gold": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "heart": {
+     "pigment": "#f0cf6a",
+     "shade": "metal",
+     "ink": true
+    },
+    "panel": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#f0cf6a",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "onigiri": {
+   "file": "/assets/props/onigiri.glb",
+   "tris": 858,
+   "bytes": 13756,
+   "cls": "food",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.065,
+     -0.038,
+     -0.005
+    ],
+    [
+     0.065,
+     0.037,
+     0.127
+    ]
+   ],
+   "roles": {
+    "rice": {
+     "pigment": "#fbf7ee",
+     "shade": "matte",
+     "ink": true
+    },
+    "nori": {
+     "pigment": "#1f2a22",
+     "shade": "matte",
+     "ink": true
+    },
+    "filling": {
+     "pigment": "#a3263a",
+     "shade": "matte",
+     "ink": true
+    },
+    "seed": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "onsenegg": {
+   "file": "/assets/props/onsenegg.glb",
+   "tris": 1208,
+   "bytes": 19844,
+   "cls": "bowl",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.045,
+     -0.044,
+     0.0
+    ],
+    [
+     0.045,
+     0.044,
+     0.248
+    ]
+   ],
+   "roles": {
+    "shell": {
+     "pigment": "#f7f0de",
+     "shade": "matte",
+     "ink": true
+    },
+    "eggWhite": {
+     "pigment": "#fbf7ee",
+     "shade": "matte",
+     "ink": true
+    },
+    "yolk": {
+     "pigment": "#f2a51f",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "cup": {
+     "pigment": "#9a6a43",
+     "shade": "matte",
+     "ink": true
+    },
+    "rim": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "steam": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "oxcharm": {
+   "file": "/assets/props/oxcharm.glb",
+   "tris": 2202,
+   "bytes": 29240,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.193,
+     -0.152,
+     -0.021
+    ],
+    [
+     0.163,
+     0.011,
+     0.241
+    ]
+   ],
+   "roles": {
+    "body": {
+     "pigment": "#d4452b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "black": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    },
+    "gold": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "white": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": false
+    },
+    "eye": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": false
+    },
+    "base": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "peach": {
+   "file": "/assets/props/peach.glb",
+   "tris": 652,
+   "bytes": 14744,
+   "cls": "food",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.07,
+     -0.065,
+     -0.005
+    ],
+    [
+     0.07,
+     0.104,
+     0.174
+    ]
+   ],
+   "roles": {
+    "skin": {
+     "pigment": "#f6a68a",
+     "shade": "matte",
+     "ink": true
+    },
+    "blush": {
+     "pigment": "#e0605a",
+     "shade": "matte",
+     "ink": true
+    },
+    "stem": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "leaf": {
+     "pigment": "#5f9a3e",
+     "shade": "matte",
+     "ink": true
+    },
+    "vein": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": false
+    },
+    "crease": {
+     "pigment": "#9c2d1c",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "pouch": {
+   "file": "/assets/props/pouch.glb",
+   "tris": 1432,
+   "bytes": 27764,
+   "cls": "food",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.075,
+     -0.075,
+     0.0
+    ],
+    [
+     0.075,
+     0.075,
+     0.257
+    ]
+   ],
+   "roles": {
+    "cloth": {
+     "pigment": "#2c3566",
+     "shade": "matte",
+     "ink": true
+    },
+    "trim": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": false
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "leaf": {
+     "pigment": "#5f9a3e",
+     "shade": "matte",
+     "ink": true
+    },
+    "leafDark": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": true
+    },
+    "flower": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "roundshield": {
+   "file": "/assets/props/roundshield.glb",
+   "tris": 2432,
+   "bytes": 27800,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.285,
+     -0.118,
+     -0.265
+    ],
+    [
+     0.285,
+     -0.03,
+     0.305
+    ]
+   ],
+   "roles": {
+    "face": {
+     "pigment": "#d4452b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "rim": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "boss": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "crest": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "back": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "scroll": {
+   "file": "/assets/props/scroll.glb",
+   "tris": 1212,
+   "bytes": 19348,
+   "cls": "scroll",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.169,
+     -0.108,
+     -0.203
+    ],
+    [
+     0.169,
+     0.015,
+     0.065
+    ]
+   ],
+   "roles": {
+    "paper": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "mount": {
+     "pigment": "#1f3a5f",
+     "shade": "matte",
+     "ink": true
+    },
+    "knob": {
+     "pigment": "#5e3d27",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "ink": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": false
+    },
+    "seal": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "sensu": {
+   "file": "/assets/props/sensu.glb",
+   "tris": 1122,
+   "bytes": 24664,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.31,
+     -0.086,
+     -0.058
+    ],
+    [
+     0.31,
+     -0.048,
+     0.26
+    ]
+   ],
+   "roles": {
+    "paper": {
+     "pigment": "#cfe7ef",
+     "shade": "matte",
+     "ink": true
+    },
+    "paperShade": {
+     "pigment": "#8cc4dc",
+     "shade": "matte",
+     "ink": true
+    },
+    "rim": {
+     "pigment": "#4d8fb5",
+     "shade": "matte",
+     "ink": true
+    },
+    "flake": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": false
+    },
+    "stick": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "rivet": {
+     "pigment": "#f0cf6a",
+     "shade": "metal",
+     "ink": true
+    },
+    "icicle": {
+     "pigment": "#8cc4dc",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "smokebomb": {
+   "file": "/assets/props/smokebomb.glb",
+   "tris": 1522,
+   "bytes": 21392,
+   "cls": "thrown",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.1,
+     -0.095,
+     0.013
+    ],
+    [
+     0.122,
+     0.05,
+     0.316
+    ]
+   ],
+   "roles": {
+    "ball": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "seal": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    },
+    "fuse": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": true
+    },
+    "ember": {
+     "pigment": "#e8762a",
+     "shade": "glow",
+     "ink": false
+    },
+    "smoke": {
+     "pigment": "#5a5a66",
+     "shade": "matte",
+     "ink": true
+    },
+    "smokeLight": {
+     "pigment": "#8e8a84",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "spikeshield": {
+   "file": "/assets/props/spikeshield.glb",
+   "tris": 1944,
+   "bytes": 25192,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.285,
+     -0.163,
+     -0.265
+    ],
+    [
+     0.285,
+     -0.03,
+     0.305
+    ]
+   ],
+   "roles": {
+    "face": {
+     "pigment": "#d4452b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "rim": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "boss": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "crest": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "back": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "sprig": {
+   "file": "/assets/props/sprig.glb",
+   "tris": 2738,
+   "bytes": 37392,
+   "cls": "scroll",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.131,
+     -0.063,
+     -0.051
+    ],
+    [
+     0.223,
+     -0.006,
+     0.077
+    ]
+   ],
+   "roles": {
+    "stem": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": true
+    },
+    "leaf": {
+     "pigment": "#5f9a3e",
+     "shade": "matte",
+     "ink": true
+    },
+    "leafDark": {
+     "pigment": "#8fae4a",
+     "shade": "matte",
+     "ink": true
+    },
+    "flower": {
+     "pigment": "#8a4f86",
+     "shade": "matte",
+     "ink": true
+    },
+    "thread": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "steelsword": {
+   "file": "/assets/props/steelsword.glb",
+   "tris": 1772,
+   "bytes": 24972,
+   "cls": "blade",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.047,
+     -0.138,
+     -0.186
+    ],
+    [
+     0.047,
+     0.138,
+     0.81
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "fuller": {
+     "pigment": "#6c7380",
+     "shade": "metal",
+     "ink": true
+    },
+    "guard": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#1f3a5f",
+     "shade": "matte",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "strawdoll": {
+   "file": "/assets/props/strawdoll.glb",
+   "tris": 1616,
+   "bytes": 27476,
+   "cls": "charm",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.113,
+     -0.199,
+     -0.109
+    ],
+    [
+     0.113,
+     -0.019,
+     0.306
+    ]
+   ],
+   "roles": {
+    "straw": {
+     "pigment": "#d9b45a",
+     "shade": "matte",
+     "ink": true
+    },
+    "strawDark": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": false
+    },
+    "cord": {
+     "pigment": "#5b3256",
+     "shade": "matte",
+     "ink": true
+    },
+    "tag": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "mark": {
+     "pigment": "#5b3256",
+     "shade": "matte",
+     "ink": false
+    },
+    "nail": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "eye": {
+     "pigment": "#7a4a9a",
+     "shade": "glow",
+     "ink": false
+    }
+   }
+  },
+  "tanto": {
+   "file": "/assets/props/tanto.glb",
+   "tris": 701,
+   "bytes": 17012,
+   "cls": "dagger",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.04,
+     -0.058,
+     -0.076
+    ],
+    [
+     0.04,
+     0.052,
+     0.36
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "guard": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#8a4a2e",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "fitting": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "tate": {
+   "file": "/assets/props/tate.glb",
+   "tris": 1972,
+   "bytes": 28316,
+   "cls": "shield-tower",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.305,
+     -0.212,
+     -0.756
+    ],
+    [
+     0.305,
+     0.177,
+     0.25
+    ]
+   ],
+   "roles": {
+    "board": {
+     "pigment": "#1f3a5f",
+     "shade": "matte",
+     "ink": true
+    },
+    "seam": {
+     "pigment": "#13253f",
+     "shade": "matte",
+     "ink": true
+    },
+    "crest": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "iron": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "leg": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "tawara": {
+   "file": "/assets/props/tawara.glb",
+   "tris": 1540,
+   "bytes": 23004,
+   "cls": "shield-plank",
+   "mount": "upright",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.332,
+     -0.422,
+     -0.242
+    ],
+    [
+     0.332,
+     0.022,
+     0.202
+    ]
+   ],
+   "roles": {
+    "straw": {
+     "pigment": "#d9b45a",
+     "shade": "matte",
+     "ink": true
+    },
+    "rope": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": true
+    },
+    "cap": {
+     "pigment": "#a9832f",
+     "shade": "matte",
+     "ink": true
+    },
+    "tag": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "stamp": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "tessen": {
+   "file": "/assets/props/tessen.glb",
+   "tris": 802,
+   "bytes": 16668,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.342,
+     -0.088,
+     -0.18
+    ],
+    [
+     0.342,
+     -0.04,
+     0.26
+    ]
+   ],
+   "roles": {
+    "leaf": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    },
+    "sun": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "stick": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "rivet": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    },
+    "tassel": {
+     "pigment": "#c99a2e",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "tokkuri": {
+   "file": "/assets/props/tokkuri.glb",
+   "tris": 916,
+   "bytes": 12116,
+   "cls": "bottle",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.065,
+     -0.065,
+     0.0
+    ],
+    [
+     0.065,
+     0.065,
+     0.19
+    ]
+   ],
+   "roles": {
+    "body": {
+     "pigment": "#f1e7d0",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#1f3a5f",
+     "shade": "matte",
+     "ink": true
+    },
+    "neck": {
+     "pigment": "#1f3a5f",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "turtleshell": {
+   "file": "/assets/props/turtleshell.glb",
+   "tris": 2528,
+   "bytes": 35552,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.286,
+     -0.181,
+     -0.324
+    ],
+    [
+     0.286,
+     -0.051,
+     0.364
+    ]
+   ],
+   "roles": {
+    "dome": {
+     "pigment": "#4e3a2a",
+     "shade": "matte",
+     "ink": true
+    },
+    "scute": {
+     "pigment": "#9a6a43",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "heart": {
+     "pigment": "#c4862f",
+     "shade": "matte",
+     "ink": true
+    },
+    "rim": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "vial": {
+   "file": "/assets/props/vial.glb",
+   "tris": 692,
+   "bytes": 14680,
+   "cls": "bottle",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.052,
+     -0.051,
+     0.0
+    ],
+    [
+     0.052,
+     0.051,
+     0.172
+    ]
+   ],
+   "roles": {
+    "glass": {
+     "pigment": "#7fae3c",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "cork": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "seal": {
+     "pigment": "#5b3256",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "tag": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#3a3840",
+     "shade": "matte",
+     "ink": true
+    },
+    "mark": {
+     "pigment": "#5b3256",
+     "shade": "matte",
+     "ink": false
+    }
+   }
+  },
+  "viperfang": {
+   "file": "/assets/props/viperfang.glb",
+   "tris": 1192,
+   "bytes": 22492,
+   "cls": "dagger",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.03,
+     -0.06,
+     -0.117
+    ],
+    [
+     0.03,
+     0.06,
+     0.37
+    ]
+   ],
+   "roles": {
+    "blade": {
+     "pigment": "#6c7380",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#7fae3c",
+     "shade": "glow",
+     "ink": true
+    },
+    "head": {
+     "pigment": "#3f5d3a",
+     "shade": "matte",
+     "ink": true
+    },
+    "scales": {
+     "pigment": "#7fae3c",
+     "shade": "matte",
+     "ink": true
+    },
+    "eye": {
+     "pigment": "#c99a2e",
+     "shade": "glow",
+     "ink": false
+    },
+    "fang": {
+     "pigment": "#f7f3ea",
+     "shade": "matte",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "wagasa": {
+   "file": "/assets/props/wagasa.glb",
+   "tris": 1904,
+   "bytes": 33164,
+   "cls": "shield-round",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.348,
+     -0.435,
+     -0.329
+    ],
+    [
+     0.348,
+     0.08,
+     0.369
+    ]
+   ],
+   "roles": {
+    "canopy": {
+     "pigment": "#d4452b",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "ring": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "rib": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "handle": {
+     "pigment": "#a9bf5a",
+     "shade": "matte",
+     "ink": true
+    },
+    "cap": {
+     "pigment": "#1c1b20",
+     "shade": "lacquer",
+     "ink": true
+    }
+   }
+  },
+  "warhammer": {
+   "file": "/assets/props/warhammer.glb",
+   "tris": 1500,
+   "bytes": 20072,
+   "cls": "heavy",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.108,
+     -0.178,
+     -0.186
+    ],
+    [
+     0.108,
+     0.178,
+     0.748
+    ]
+   ],
+   "roles": {
+    "head": {
+     "pigment": "#8a4a2e",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#4a4e57",
+     "shade": "metal",
+     "ink": true
+    },
+    "cap": {
+     "pigment": "#8e8a84",
+     "shade": "metal",
+     "ink": true
+    },
+    "haft": {
+     "pigment": "#9a6a43",
+     "shade": "matte",
+     "ink": true
+    },
+    "cord": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  },
+  "whetstone": {
+   "file": "/assets/props/whetstone.glb",
+   "tris": 694,
+   "bytes": 23384,
+   "cls": "scroll",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.212,
+     -0.089,
+     -0.028
+    ],
+    [
+     0.174,
+     0.044,
+     0.134
+    ]
+   ],
+   "roles": {
+    "stand": {
+     "pigment": "#9a6a43",
+     "shade": "matte",
+     "ink": true
+    },
+    "standDark": {
+     "pigment": "#5e3d27",
+     "shade": "matte",
+     "ink": true
+    },
+    "coarse": {
+     "pigment": "#c4862f",
+     "shade": "matte",
+     "ink": true
+    },
+    "fine": {
+     "pigment": "#dccaa6",
+     "shade": "matte",
+     "ink": true
+    },
+    "sheen": {
+     "pigment": "#8cc4dc",
+     "shade": "lacquer",
+     "ink": false
+    },
+    "spark": {
+     "pigment": "#f0cf6a",
+     "shade": "glow",
+     "ink": false
+    },
+    "drop": {
+     "pigment": "#8cc4dc",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "blade": {
+     "pigment": "#c9cdd3",
+     "shade": "metal",
+     "ink": true
+    },
+    "edge": {
+     "pigment": "#dfe3ea",
+     "shade": "metal",
+     "ink": true
+    },
+    "hilt": {
+     "pigment": "#1c1b20",
+     "shade": "matte",
+     "ink": true
+    },
+    "guard": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "whip": {
+   "file": "/assets/props/whip.glb",
+   "tris": 2058,
+   "bytes": 27388,
+   "cls": "whip",
+   "mount": "hand",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.05,
+     -0.622,
+     -0.14
+    ],
+    [
+     0.047,
+     0.031,
+     0.648
+    ]
+   ],
+   "roles": {
+    "grip": {
+     "pigment": "#5a3420",
+     "shade": "matte",
+     "ink": true
+    },
+    "wrap": {
+     "pigment": "#8a5532",
+     "shade": "matte",
+     "ink": true
+    },
+    "lash": {
+     "pigment": "#8a5532",
+     "shade": "matte",
+     "ink": true
+    },
+    "popper": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "knob": {
+     "pigment": "#94663a",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "yumi": {
+   "file": "/assets/props/yumi.glb",
+   "tris": 1356,
+   "bytes": 18868,
+   "cls": "bow",
+   "mount": "hand",
+   "hand": "L",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.038,
+     -0.031,
+     -0.544
+    ],
+    [
+     0.038,
+     0.253,
+     1.044
+    ]
+   ],
+   "roles": {
+    "stave": {
+     "pigment": "#1c1b20",
+     "shade": "lacquer",
+     "ink": true
+    },
+    "binding": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    },
+    "grip": {
+     "pigment": "#d4452b",
+     "shade": "matte",
+     "ink": true
+    },
+    "string": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": false
+    },
+    "tip": {
+     "pigment": "#c99a2e",
+     "shade": "metal",
+     "ink": true
+    }
+   }
+  },
+  "yunomi": {
+   "file": "/assets/props/yunomi.glb",
+   "tris": 640,
+   "bytes": 10460,
+   "cls": "cup",
+   "mount": "tip",
+   "hand": "R",
+   "unique": false,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bounds": [
+    [
+     -0.05,
+     -0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.05,
+     0.106
+    ]
+   ],
+   "roles": {
+    "glaze": {
+     "pigment": "#f1e7d0",
+     "shade": "matte",
+     "ink": true
+    },
+    "band": {
+     "pigment": "#1f3a5f",
+     "shade": "matte",
+     "ink": true
+    },
+    "tea": {
+     "pigment": "#9cbc5a",
+     "shade": "matte",
+     "ink": true
+    },
+    "foot": {
+     "pigment": "#b88a5c",
+     "shade": "matte",
+     "ink": true
+    }
+   }
+  }
+ },
+ "cards": {
+  "armor": {
+   "mesh": "dou",
+   "kind": "defend",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "axe": {
+   "mesh": "masakari",
+   "kind": "attack",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "bambooguard": {
+   "mesh": "bamboo",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {}
+  },
+  "bandages": {
+   "mesh": "bandage",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "base-attack": {
+   "mesh": "katana",
+   "kind": "move",
+   "rarity": "base",
+   "variant": {
+    "blade": "#b88a5c",
+    "edge": "#b88a5c",
+    "guard": "#5e3d27",
+    "grip": "#5e3d27",
+    "wrap": "#b88a5c",
+    "fitting": "#5e3d27"
+   }
+  },
+  "base-defend": {
+   "mesh": "roundshield",
+   "kind": "move",
+   "rarity": "base",
+   "variant": {
+    "face": "#b88a5c",
+    "rim": "#5e3d27",
+    "boss": "#5e3d27",
+    "crest": "#d4452b",
+    "back": "#5e3d27"
+   }
+  },
+  "base-heal": {
+   "mesh": "yunomi",
+   "kind": "move",
+   "rarity": "base",
+   "variant": {}
+  },
+  "base-luck": {
+   "mesh": "die",
+   "kind": "move",
+   "rarity": "base",
+   "variant": {}
+  },
+  "bow": {
+   "mesh": "yumi",
+   "kind": "attack",
+   "rarity": "common",
+   "variant": {}
+  },
+  "buckler": {
+   "mesh": "roundshield",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {
+    "face": "#8a5532",
+    "rim": "#5a3420",
+    "boss": "#94663a",
+    "crest": "#c28a52",
+    "back": "#5a3420"
+   }
+  },
+  "club": {
+   "mesh": "club",
+   "kind": "attack",
+   "rarity": "common",
+   "variant": {}
+  },
+  "crate": {
+   "mesh": "crate",
+   "kind": "defend",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "crossbow": {
+   "mesh": "crossbow",
+   "kind": "attack",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "dagger": {
+   "mesh": "dagger",
+   "kind": "attack",
+   "rarity": "common",
+   "variant": {}
+  },
+  "dango": {
+   "mesh": "dango",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "doorplank": {
+   "mesh": "door",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {}
+  },
+  "firecracker": {
+   "mesh": "firecracker",
+   "kind": "ability",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "focusherb": {
+   "mesh": "sprig",
+   "kind": "ability",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "frostblade": {
+   "mesh": "katana",
+   "kind": "attack",
+   "rarity": "rare",
+   "variant": {
+    "blade": "#8cc4dc",
+    "edge": "#cfe7ef",
+    "guard": "#dfe3ea",
+    "grip": "#4f7396",
+    "wrap": "#f7f3ea",
+    "fitting": "#dfe3ea"
+   }
+  },
+  "frostfan": {
+   "mesh": "sensu",
+   "kind": "ability",
+   "rarity": "common",
+   "variant": {}
+  },
+  "gauntlets": {
+   "mesh": "kote",
+   "kind": "defend",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "gingertea": {
+   "mesh": "yunomi",
+   "kind": "heal",
+   "rarity": "rare",
+   "variant": {
+    "glaze": "#c4862f",
+    "band": "#9c2d1c",
+    "tea": "#d9a441"
+   }
+  },
+  "ginseng": {
+   "mesh": "ginseng",
+   "kind": "heal",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "greatshield": {
+   "mesh": "greatshield",
+   "kind": "defend",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "greentea": {
+   "mesh": "yunomi",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "hammer": {
+   "mesh": "warhammer",
+   "kind": "attack",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "helmet": {
+   "mesh": "kabuto",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {}
+  },
+  "herbs": {
+   "mesh": "pouch",
+   "kind": "heal",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "hexdoll": {
+   "mesh": "strawdoll",
+   "kind": "ability",
+   "rarity": "common",
+   "variant": {}
+  },
+  "honeypot": {
+   "mesh": "jar",
+   "kind": "heal",
+   "rarity": "rare",
+   "variant": {
+    "pot": "#c4862f",
+    "lid": "#5e3d27",
+    "label": "#f1e7d0",
+    "cord": "#d4452b",
+    "salve": "#e9a92a"
+   }
+  },
+  "ironshield": {
+   "mesh": "roundshield",
+   "kind": "defend",
+   "rarity": "rare",
+   "variant": {
+    "face": "#4a4e57",
+    "rim": "#c9cdd3",
+    "boss": "#c9cdd3",
+    "crest": "#c99a2e"
+   }
+  },
+  "ironvow": {
+   "mesh": "scroll",
+   "kind": "ability",
+   "rarity": "rare",
+   "variant": {
+    "mount": "#4a4e57",
+    "knob": "#c9cdd3",
+    "cord": "#d4452b",
+    "paper": "#dccaa6"
+   }
+  },
+  "kanabo": {
+   "mesh": "kanabo",
+   "kind": "attack",
+   "rarity": "common",
+   "variant": {}
+  },
+  "katana": {
+   "mesh": "katana",
+   "kind": "attack",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "kunai": {
+   "mesh": "kunai",
+   "kind": "attack",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "leechblade": {
+   "mesh": "leechblade",
+   "kind": "attack",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "lotustea": {
+   "mesh": "lotuscup",
+   "kind": "heal",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "luckycharm": {
+   "mesh": "omamori",
+   "kind": "ability",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "luckydie": {
+   "mesh": "dicepair",
+   "kind": "ability",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "medbox": {
+   "mesh": "inro",
+   "kind": "heal",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "mirrorcharm": {
+   "mesh": "mirror",
+   "kind": "ability",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "misosoup": {
+   "mesh": "bowl",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "naginata": {
+   "mesh": "naginata",
+   "kind": "attack",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "noodles": {
+   "mesh": "noodlebowl",
+   "kind": "heal",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "oakshield": {
+   "mesh": "oakshield",
+   "kind": "defend",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "onsenegg": {
+   "mesh": "onsenegg",
+   "kind": "heal",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "oxcharm": {
+   "mesh": "oxcharm",
+   "kind": "ability",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "peach": {
+   "mesh": "peach",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "plumwine": {
+   "mesh": "tokkuri",
+   "kind": "heal",
+   "rarity": "rare",
+   "variant": {
+    "body": "#8a4f86",
+    "band": "#f1e7d0",
+    "neck": "#5b3256"
+   }
+  },
+  "poisonvial": {
+   "mesh": "vial",
+   "kind": "ability",
+   "rarity": "common",
+   "variant": {}
+  },
+  "riceball": {
+   "mesh": "onigiri",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "ricesack": {
+   "mesh": "tawara",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {}
+  },
+  "sake": {
+   "mesh": "hyotan",
+   "kind": "heal",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "salve": {
+   "mesh": "jar",
+   "kind": "heal",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "secondwind": {
+   "mesh": "scroll",
+   "kind": "ability",
+   "rarity": "common",
+   "variant": {
+    "mount": "#4f7396",
+    "knob": "#5e3d27",
+    "cord": "#f7f3ea"
+   }
+  },
+  "sickle": {
+   "mesh": "kama",
+   "kind": "attack",
+   "rarity": "common",
+   "variant": {}
+  },
+  "smokebomb": {
+   "mesh": "smokebomb",
+   "kind": "ability",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "spear": {
+   "mesh": "jumonji",
+   "kind": "attack",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "spikeshield": {
+   "mesh": "spikeshield",
+   "kind": "defend",
+   "rarity": "rare",
+   "variant": {
+    "face": "#3a3840",
+    "rim": "#c9cdd3",
+    "boss": "#c9cdd3"
+   }
+  },
+  "strawhat": {
+   "mesh": "kasa",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {}
+  },
+  "sweetpotato": {
+   "mesh": "imo",
+   "kind": "heal",
+   "rarity": "common",
+   "variant": {}
+  },
+  "sword": {
+   "mesh": "steelsword",
+   "kind": "attack",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "tanto": {
+   "mesh": "tanto",
+   "kind": "attack",
+   "rarity": "common",
+   "variant": {}
+  },
+  "templebell": {
+   "mesh": "bonsho",
+   "kind": "defend",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "towershield": {
+   "mesh": "tate",
+   "kind": "defend",
+   "rarity": "epic",
+   "variant": {}
+  },
+  "turtleshell": {
+   "mesh": "turtleshell",
+   "kind": "defend",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "umbrella": {
+   "mesh": "wagasa",
+   "kind": "defend",
+   "rarity": "common",
+   "variant": {}
+  },
+  "viperfang": {
+   "mesh": "viperfang",
+   "kind": "attack",
+   "rarity": "legendary",
+   "variant": {}
+  },
+  "warfan": {
+   "mesh": "tessen",
+   "kind": "defend",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "warhorn": {
+   "mesh": "horagai",
+   "kind": "ability",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "whetstone": {
+   "mesh": "whetstone",
+   "kind": "ability",
+   "rarity": "rare",
+   "variant": {}
+  },
+  "whip": {
+   "mesh": "whip",
+   "kind": "attack",
+   "rarity": "rare",
+   "variant": {}
+  }
+ },
+ "aliases": {
+  "strike": "base-attack",
+  "guard": "base-defend",
+  "tend": "base-heal",
+  "gamble": "base-luck"
+ }
+}

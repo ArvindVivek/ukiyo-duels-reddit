@@ -2,13 +2,14 @@
 // shows a skeleton in the draft's layout, and a failed load shows the themed fallback.
 import './index.css';
 
-import { StrictMode, useCallback, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { DayState } from '../shared/api';
 import { Draft } from './screens/Draft';
 import { Duel } from './screens/Duel';
 import { Result } from './screens/Result';
 import { Versus } from './screens/Versus';
+import { preloadStage } from './stage/webgl';
 import { ErrorScreen, LoadingScreen, Toast } from './ui';
 import { useDay } from './useDay';
 import { useRun, type Snapshot } from './useRun';
@@ -32,6 +33,10 @@ function Game({ day }: { day: DayState }) {
   // The draft hands over to the versus screen by itself once the sixth card is taken.
   const current: ScreenId = screen === 'draft' && draftDone ? 'versus' : screen;
   const toResult = useCallback(() => setScreen('result'), []);
+  // Fetch the 3D stage while the versus card shows, so the duel opens on it.
+  useEffect(() => {
+    if (current === 'versus') preloadStage();
+  }, [current]);
 
   return (
     <div className="app">

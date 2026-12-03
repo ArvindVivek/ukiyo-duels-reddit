@@ -5,6 +5,9 @@ import { mockApi } from './mockApi';
 
 const SHOTS = process.env.E2E_SHOTS;
 
+// The duel's 3D stage on the machine's GPU (Metal on a Mac), not software SwiftShader; see duel.spec.ts.
+test.use({ launchOptions: { args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] } });
+
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
   await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${name}.png` });
@@ -16,7 +19,7 @@ async function fits(page: Page) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const bad = [...document.querySelectorAll('.screen *')]
-      .filter((e) => !e.closest('.float') && !e.closest('[data-scrolls]'))
+      .filter((e) => !e.closest('.dn') && !e.closest('[data-scrolls]'))
       .filter((e) => {
         const b = e.getBoundingClientRect();
         return b.width > 0 && b.height > 0 && (b.bottom > h + 1 || b.right > w + 1 || b.left < -1);
