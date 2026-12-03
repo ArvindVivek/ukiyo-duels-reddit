@@ -2,7 +2,7 @@
 // Every screen must fit the viewport with no page scroll; screenshots go to E2E_SHOTS when set.
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './mockApi';
-import { draftThree } from './draftHelpers';
+import { draftToVersus } from './draftHelpers';
 
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -90,7 +90,7 @@ test('ranked daily: draft, versus, duel, result', async ({ page }) => {
   await shot(page, 'draft');
 
   await page.getByRole('button', { name: /^Keep / }).click();
-  await draftThree(page, [1, 0]);
+  await draftToVersus(page, [1, 0]);
   await expect(page.getByRole('heading', { name: /^The / })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Their hand' }).getByRole('button')).toHaveCount(6);
   await fits(page);
@@ -134,7 +134,7 @@ test('logged out: plays the day unsaved and offers login', async ({ page }) => {
   await mockApi(page, { loggedIn: false });
   await page.goto('/game.html');
   await expect(page.getByText('Guest, not saved')).toBeVisible();
-  await draftThree(page);
+  await draftToVersus(page);
   await expect(page.getByRole('button', { name: 'Start the duel' })).toBeVisible();
   await page.getByRole('button', { name: 'Start the duel' }).click();
   await duelToEnd(page);

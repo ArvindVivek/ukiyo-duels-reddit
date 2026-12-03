@@ -3,7 +3,7 @@
 // pictures How to play and the draft. Pictures go to E2E_SHOTS when set.
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './mockApi';
-import { draftThree } from './draftHelpers';
+import { draftToVersus } from './draftHelpers';
 
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -56,7 +56,7 @@ for (const size of SIZES) {
     test('versus shows both hands and reads a tapped card', async ({ page }) => {
       await mockApi(page);
       await page.goto('/game.html');
-      await draftThree(page);
+      await draftToVersus(page);
       await expect(page.getByRole('heading', { name: /^The / })).toBeVisible();
       await fits(page);
       if (size.width < 600) await fillsHeight(page, '.vs-start');

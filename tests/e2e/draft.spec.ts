@@ -117,7 +117,16 @@ test.describe('How to play', () => {
     await expect(dialog.getByRole('heading', { name: 'Play a turn' })).toBeVisible();
     await shot(page, 'tut-3');
     await dialog.getByRole('button', { name: /^Attack/ }).click();
-    await expect(dialog.getByRole('meter', { name: /health/ })).toHaveAttribute('aria-valuenow', '18');
+    // The scripted turn is a real engine outcome where both Attack: each health bar drops by the
+    // number that floats up beside it, and that is the Attack card's 2.
+    for (const [who, name] of [['you', 'Your health'], ['rival', "The Ronin's health"]] as const) {
+      const meter = dialog.getByRole('meter', { name });
+      const float = dialog.locator(`.tut-fighter[data-who="${who}"] .tut-float`);
+      await expect(float).toHaveText('-2');
+      const max = Number(await meter.getAttribute('aria-valuemax'));
+      await expect(meter).toHaveAttribute('aria-valuenow', String(max - 2));
+    }
+    await expect(dialog.getByText(/You both moved at once/)).toBeVisible();
     await page.waitForTimeout(700);
     await shot(page, 'tut-3-hit');
     await next.click();

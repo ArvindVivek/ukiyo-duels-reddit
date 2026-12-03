@@ -12,8 +12,16 @@ export async function keepOne(page: Page, choice = 0) {
   await keep.click();
 }
 
-/** The whole draft: three picks of yours, the rival's three play out by themselves, then versus. */
-export async function draftThree(page: Page, choices: readonly number[] = [0, 1, 0]) {
-  for (const c of choices) await keepOne(page, c);
-  await expect(page.getByRole('button', { name: 'Start the duel' })).toBeVisible({ timeout: 15_000 });
+/** The whole draft, to versus: keeps picking whenever it is your turn until "Start the duel" shows,
+ *  so it holds however many rounds are yours. `choices` are used in turn (0 or 1 each). */
+export async function draftToVersus(page: Page, choices: readonly number[] = [0, 1, 0]) {
+  const start = page.getByRole('button', { name: 'Start the duel' });
+  const yourTurn = page.getByRole('button', { name: 'Tap a card to choose' });
+  for (let i = 0; ; i++) {
+    await expect(start.or(yourTurn)).toBeVisible({ timeout: 15_000 });
+    if (await start.isVisible()) return;
+    expect(i, 'the draft never reached versus').toBeLessThan(6);
+    await keepOne(page, choices[i % choices.length]);
+    await expect(yourTurn).toBeHidden();
+  }
 }
