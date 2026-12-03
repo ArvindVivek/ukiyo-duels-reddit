@@ -71,16 +71,33 @@ function handOf(ids: readonly string[]): Hand {
  */
 export const TURN_BUDGET_MS = 3400;
 
-/** One played turn, planned and on its clock. `before` is each id's health going in. */
-export function turnPlayback(run: Run, rivalHand: readonly string[], outcome: TurnOutcome, before: Record<string, number>, reducedMotion: boolean, now: number): Playback {
+/** What a turn needs besides its outcome: both hands, max health, and each id's health going in. */
+export interface TurnSetup {
+  hands: { you: readonly string[]; rival: readonly string[] };
+  maxHp: { you: number; rival: number };
+  before: Record<string, number>;
+  reducedMotion: boolean;
+}
+
+/** One turn between YOU (near) and RIVAL (far), planned and on its clock. No run needed (tutorial). */
+export function outcomePlayback(outcome: TurnOutcome, s: TurnSetup, now: number): Playback {
   const plan = planCues({
     beats: planTurn(outcome, { ids: [YOU, RIVAL] }),
     outcome,
     ids: { near: YOU, far: RIVAL },
-    hands: { near: handOf(pickedHand(run)), far: handOf(rivalHand) },
-    startHp: { near: before[YOU] ?? 0, far: before[RIVAL] ?? 0 },
-    maxHp: { near: run.you?.maxHp ?? 0, far: run.rival?.maxHp ?? 0 },
-    reducedMotion,
+    hands: { near: handOf(s.hands.you), far: handOf(s.hands.rival) },
+    startHp: { near: s.before[YOU] ?? 0, far: s.before[RIVAL] ?? 0 },
+    maxHp: { near: s.maxHp.you, far: s.maxHp.rival },
+    reducedMotion: s.reducedMotion,
   });
   return createPlayback(plan, now, Math.min(plan.totalMs, TURN_BUDGET_MS));
+}
+
+/** One played turn of the daily run. `before` is each id's health going in. */
+export function turnPlayback(run: Run, rivalHand: readonly string[], outcome: TurnOutcome, before: Record<string, number>, reducedMotion: boolean, now: number): Playback {
+  return outcomePlayback(
+    outcome,
+    { hands: { you: pickedHand(run), rival: rivalHand }, maxHp: { you: run.you?.maxHp ?? 0, rival: run.rival?.maxHp ?? 0 }, before, reducedMotion },
+    now,
+  );
 }
