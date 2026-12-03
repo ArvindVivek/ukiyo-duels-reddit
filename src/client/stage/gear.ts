@@ -20,7 +20,7 @@ import {
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { GEAR_DEFAULT, gearIn, type Gear } from "../../shared/engine/content/cosmetics";
 import { glbHull, type GlbFighter } from "./fighterGlb";
-import { CAN_LOAD, loadGlb } from "./glb";
+import { CAN_LOAD, loadGlb, trackLoad } from "./glb";
 import { vividColor } from "./palette";
 import { HULL_TAG, fighterToon } from "./toon";
 
@@ -55,7 +55,7 @@ let asked = false;
 export function gearNow(): GearKit | null {
   if (kit || asked || !CAN_LOAD) return kit;
   asked = true;
-  fetch(FIGHTER_MANIFEST_URL)
+  void trackLoad(fetch(FIGHTER_MANIFEST_URL)
     .then((r) => {
       if (!r.ok) throw new Error(`fighters manifest ${r.status}`);
       return r.json() as Promise<{ gear?: GearManifest }>;
@@ -67,7 +67,7 @@ export function gearNow(): GearKit | null {
         kit = { manifest, gltf };
       });
     })
-    .catch((e) => console.warn("[stage] gear failed to load; fighters wear none", e));
+    .catch((e) => console.warn("[stage] gear failed to load; fighters wear none", e)));
   return null;
 }
 

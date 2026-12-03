@@ -12,6 +12,7 @@ import { renderKoPrint, toPng } from "./koPrint";
 import { FinishEffect } from "./post";
 import { StageRuntime } from "./runtime";
 import { StageBackdrop, StageBoundary, StageFallback } from "./StageBoundary";
+import { loadsSettled } from "./glb";
 import { hasWebGL } from "./webgl";
 
 /** Pixel ratio range per quality: crisp on a retina screen at high, cheap on low. */
@@ -42,6 +43,15 @@ export default function BattleStage(props: StageProps) {
   // null on the server and the first client paint; the probe needs a document.
   const webgl = useSyncExternalStore(noSubscribe, hasWebGL, () => null);
   const [lost, setLost] = useState(false);
+  // The painted fallback is as ready as it gets: tell the duel so it lifts its loader.
+  const fallback = webgl === false || lost;
+  const onReadyRef = useRef(props.onReady);
+  useEffect(() => {
+    onReadyRef.current = props.onReady;
+  });
+  useEffect(() => {
+    if (fallback) onReadyRef.current?.();
+  }, [fallback]);
   if (webgl === null) return <StageBackdrop />;
   if (!webgl || lost) return <StageFallback />;
   return (
@@ -152,6 +162,23 @@ function Stage(props: StageProps) {
     // readback lands a few frames later without stalling this one.
     if (r?.koPrintDue()) kept.current = printOf(gl, scene, r);
   });
+
+  // Ready once it has drawn and every model it asked for is in (or refused), plus two frames so a
+  // fighter or arena that just arrived is worn before the duel lifts its loader: no graybox flash.
+  useEffect(() => {
+    if (!drawn) return;
+    let live = true;
+    void loadsSettled().then(() =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (live) latest.current.onReady?.();
+        }),
+      ),
+    );
+    return () => {
+      live = false;
+    };
+  }, [drawn]);
 
   // The KO Print is offered once the stage has drawn, and withdrawn when it goes. It hands over the
   // print kept at the knockout blow, waiting for it if the blow is still to come, and otherwise (a

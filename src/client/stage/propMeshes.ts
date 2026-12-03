@@ -7,7 +7,7 @@ import type { PropClass } from "./contracts";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { diceRoles } from "./dice";
 import { finishRoles } from "./finish";
-import { CAN_LOAD, loadGlb, restyle } from "./glb";
+import { CAN_LOAD, loadGlb, restyle, trackLoad } from "./glb";
 import { PROP_INFO, TIP } from "./propModels";
 import { sharedToon } from "./toon";
 
@@ -41,12 +41,14 @@ const asked = new Set<string>();
 const loaded = new Map<string, GLTF>();
 
 export function loadPropManifest(): Promise<PropManifest> {
-  pending ??= fetch(PROP_MANIFEST_URL)
-    .then((r) => {
-      if (!r.ok) throw new Error(`props manifest ${r.status}`);
-      return r.json() as Promise<PropManifest>;
-    })
-    .then((m) => (manifest = m));
+  pending ??= trackLoad(
+    fetch(PROP_MANIFEST_URL)
+      .then((r) => {
+        if (!r.ok) throw new Error(`props manifest ${r.status}`);
+        return r.json() as Promise<PropManifest>;
+      })
+      .then((m) => (manifest = m)),
+  );
   pending.catch(() => (pending = null));
   return pending;
 }

@@ -24,16 +24,41 @@ const ready = new Map<string, GLTF>();
 /** Node tests build the stage without a network: there, every model stays its graybox. */
 export const CAN_LOAD = typeof window !== "undefined";
 
+/** Every model file and manifest still on its way, so the duel can hold its loader until they are in. */
+const inflight = new Set<Promise<unknown>>();
+
+/** Count `p` as a stage load in flight until it settles. Returns `p`. */
+export function trackLoad<T>(p: Promise<T>): Promise<T> {
+  inflight.add(p);
+  const done = () => void inflight.delete(p);
+  p.then(done, done);
+  return p;
+}
+
+/**
+ * Resolves once no stage load is in flight, including loads a settling one starts (a manifest, then
+ * its model): it waits a short beat after each round and checks again.
+ */
+export async function loadsSettled(): Promise<void> {
+  for (;;) {
+    await Promise.allSettled([...inflight]);
+    await new Promise((done) => setTimeout(done, 30));
+    if (inflight.size === 0) return;
+  }
+}
+
 /** The parsed file at `url`, fetched once per page. A failed load rejects (callers keep the graybox). */
 export function loadGlb(url: string): Promise<GLTF> {
   let p = cache.get(url);
   if (!p) {
     loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    p = loader.loadAsync(url).then((g) => {
-      liftVertexColors(g.scene);
-      ready.set(url, g);
-      return g;
-    });
+    p = trackLoad(
+      loader.loadAsync(url).then((g) => {
+        liftVertexColors(g.scene);
+        ready.set(url, g);
+        return g;
+      }),
+    );
     // A failed fetch may be retried by a later caller (a flaky connection, not a missing file).
     p.catch(() => cache.delete(url));
     cache.set(url, p);

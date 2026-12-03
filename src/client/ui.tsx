@@ -1,13 +1,39 @@
 // Small shared pieces: portraits, health bars, the toast, and the themed error and loading screens.
-import { useEffect } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { RotateCcw, UserRound } from 'lucide-react';
 import { fighterName } from '../shared/daily/rival';
 import { portraitSrc } from './faces';
 
+/**
+ * A fighter's face in a ring. A person icon sits under the picture, so the ring is never blank while
+ * the picture loads (or if it fails); the picture fades in over it once it is in.
+ */
 export function Portrait({ fighter, size, side = 'rival' }: { fighter: string; size: number; side?: 'you' | 'rival' }) {
+  const [state, setState] = useState<'loading' | 'in' | 'failed'>('loading');
+  const src = portraitSrc(fighter);
+  const img = useRef<HTMLImageElement>(null);
+  // A cached picture can finish before React attaches onLoad: read it once on mount.
+  useEffect(() => {
+    if (img.current?.complete && img.current.naturalWidth > 0) setState('in');
+  }, [src]);
   return (
-    <span className="portrait" data-side={side} style={{ width: size, height: size }}>
-      <img src={portraitSrc(fighter)} alt={side === 'rival' ? `The ${fighterName(fighter)}` : 'You'} width={size} height={size} draggable={false} />
+    <span className="portrait" data-side={side} data-img={state} style={{ width: size, height: size }}>
+      <UserRound className="portrait-icon" aria-hidden="true" />
+      {state !== 'failed' && (
+        <img
+          ref={img}
+          src={src}
+          alt={side === 'rival' ? `The ${fighterName(fighter)}` : 'You'}
+          width={size}
+          height={size}
+          draggable={false}
+          onLoad={() => setState('in')}
+          onError={() => {
+            console.warn('[ui] portrait failed to load', src);
+            setState('failed');
+          }}
+        />
+      )}
     </span>
   );
 }

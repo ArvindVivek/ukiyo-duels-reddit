@@ -329,6 +329,11 @@ export interface StageProps {
   reducedMotion: boolean;
   /** The stage hands over its KO Print capture once it can render one, and null when it unmounts. */
   onKoPrintReady?: (capture: CaptureKoPrint | null) => void;
+  /**
+   * Called once, when the stage first shows its finished scene: drawn, with every model file it asked
+   * for in (or failed). Also called when the stage gives way to its painted fallback (no WebGL).
+   */
+  onReady?: () => void;
   /** The band of the stage the HUD leaves clear; the wide shot fits both fighters inside it. Whole stage when absent. */
   clear?: StageWindow;
   /** Which wide view the player chose; a change swings the camera round to it. "behind" when absent. */

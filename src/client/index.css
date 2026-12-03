@@ -339,12 +339,28 @@ body,
   border: 3px solid var(--foe);
   box-shadow: 0 4px 0 var(--ink-line);
   overflow: hidden;
+  position: relative;
 }
 .portrait img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.portrait[data-img='in'] img {
+  opacity: 1;
+}
+/* Under the picture: what the ring shows while it loads, or if it never does. */
+.portrait-icon {
+  position: absolute;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  color: #e9dcc4;
+  opacity: 0.8;
 }
 .portrait[data-side='you'] {
   border-color: var(--you);
@@ -408,6 +424,44 @@ body,
 }
 .duel-stage canvas {
   display: block;
+}
+/* Over the stage until its first finished frame: the print's sky, dimmed, with a gold ring turning in
+   the middle. It fades out once the stage is in, uncovering it in one move. */
+.duel-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(14 10 8 / 0.25), rgb(14 10 8 / 0.65) 75%),
+    linear-gradient(to bottom, #13253f 0%, #1f3a5f 30%, #4f7396 58%, #f1e7d0 100%);
+  transition: opacity 360ms ease;
+}
+.duel-loading[data-done] {
+  opacity: 0;
+  pointer-events: none;
+}
+.duel-loading-ring {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 5px solid rgb(241 231 208 / 0.25);
+  border-top-color: var(--hud-gold);
+  animation: spin 900ms linear infinite;
+}
+.duel-loading[data-done] .duel-loading-ring {
+  animation: none;
+}
+.duel-loading-text {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(14 10 8 / 0.7);
+  color: #f1e7d0;
+  font-size: 15px;
+  font-weight: 600;
 }
 /* The print's sky (the stage fallback's colors): under the 3D stage while it loads, and the whole
    backdrop of the 2D duel. */

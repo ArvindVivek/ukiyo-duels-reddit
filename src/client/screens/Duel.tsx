@@ -25,6 +25,9 @@ import { hasWebGL } from '../stage/webgl';
 
 const BattleStage = lazy(() => import('../stage/BattleStage'));
 
+/** The longest the loader waits for the stage: a slow connection still gets its duel, models arriving late. */
+const STAGE_WAIT_MS = 10000;
+
 /** The clock's real time, read only in handlers and callbacks. */
 const now = () => performance.now();
 
@@ -166,6 +169,17 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const reduced = useReducedMotion();
   const [webgl] = useState(hasWebGL);
   const [quality, setQuality] = useState(pickQuality);
+  // The stage's loader stays up until its first finished frame (BattleStage onReady): never a bare sky
+  // or a graybox fighter swapping into the real one. The 2D duel has nothing to wait for.
+  const [stageIn, setStageIn] = useState(!webgl);
+  useEffect(() => {
+    if (stageIn) return;
+    const t = window.setTimeout(() => {
+      console.warn('[duel] the stage took over', STAGE_WAIT_MS, 'ms to load; showing it as it is');
+      setStageIn(true);
+    }, STAGE_WAIT_MS);
+    return () => window.clearTimeout(t);
+  }, [stageIn]);
   const { run } = snap;
   const you = run.you;
   const rival = run.rival;
@@ -274,6 +288,7 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   // The intro before turn 1, once the stage chunk is in: the crane down and "Begin!". Input stays open.
   const fresh = run.turn === 1 && run.outcomes.length === 0;
   const onStageReady = useCallback(() => {
+    setStageIn(true);
     if (fresh) setShowing((s) => s ?? { playback: createPlayback(planIntro({ reducedMotion: reduced }), now()), intro: true, settled: Promise.resolve(), before: {}, from: null, rivalFrom: null });
   }, [fresh, reduced]);
 
@@ -344,8 +359,8 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
       <div className="duel-stage" data-stage={webgl ? '3d' : '2d'}>
         {webgl ? (
           <Suspense fallback={<div className="duel-sky" />}>
-            <StageMount onReady={onStageReady} />
             <BattleStage
+              onReady={onStageReady}
               arena={arena}
               fighters={fighters}
               playback={showing?.playback ?? null}
@@ -359,6 +374,10 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
         ) : (
           <div className="duel-sky" data-testid="stage-2d" />
         )}
+        <div className="duel-loading" data-done={stageIn ? '' : undefined} role="status" aria-hidden={stageIn} aria-label="Setting the stage">
+          <div className="duel-loading-ring" />
+          <span className="duel-loading-text">Setting the stage</span>
+        </div>
       </div>
 
       {/* The rival, and you, on top. */}
@@ -504,12 +523,6 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
       </footer>
     </div>
   );
-}
-
-/** Tells the duel the stage chunk has arrived (it mounts beside the stage, inside the Suspense). */
-function StageMount({ onReady }: { onReady: () => void }) {
-  useEffect(() => onReady(), [onReady]);
-  return null;
 }
 
 type RevealProps = { side: Side; label: string; face: CardFace | null; from: DOMRect | null };
