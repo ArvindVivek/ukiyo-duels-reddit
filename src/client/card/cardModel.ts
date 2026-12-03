@@ -107,10 +107,27 @@ export function weaponLine(card: KitCard, bonus = 0): string {
   return `${base}${NB}damage${SEP}crit${NB}on${NB}${on}:${NB}${base + critOf(card)}`;
 }
 
+const turnWord = (n: string): string => (n === "1" ? "turn" : "turns");
+
+/**
+ * The engine's perk and Gilded text in the game's own word for a cooldown, "wait" (the card face
+ * says "Waits 3 turns"): "makes the attacker's card rest 1 turn longer" reads "makes the attacker's
+ * card wait 1 more turn". The engine text is a frozen contract, so the client rewrites it here.
+ */
+export function waitWords(text: string): string {
+  return text
+    .replace(/\brest (\d+) turns? longer\b/g, (_m, n: string) => `wait ${n} more ${turnWord(n)}`)
+    .replace(/\brest (\d+) turns? less\b/g, (_m, n: string) => `wait ${n} fewer ${turnWord(n)}`)
+    .replace(/\brests (\d+) (?:more|longer)\b/g, (_m, n: string) => `waits ${n} more ${turnWord(n)}`)
+    .replace(/\brests\b/g, "waits")
+    .replace(/\bRests\b/g, "Waits")
+    .replace(/\brest\b/g, "wait");
+}
+
 /** The first perk the card carries that is not the keen edge (already in the crit line). */
 function perkLine(card: KitCard): string {
   const t = card.traits.find((x) => x.t !== "keen");
-  return t ? traitText(t) : "";
+  return t ? waitWords(traitText(t)) : "";
 }
 
 /** The one line a lifted card reads out, from its real kit numbers. */
@@ -120,9 +137,9 @@ export function previewLine(card: KitCard, opts: { rest?: number; bonus?: number
     return specialText(card.effect, card.value);
   }
   if (opts.frozen) return "Frozen this turn: bought cards cannot be played";
-  if (opts.rest && opts.rest > 0) return `Rests ${turns(opts.rest)}`;
+  if (opts.rest && opts.rest > 0) return `Waits ${turns(opts.rest)}`;
   const perk = perkLine(card);
-  const rest = card.cooldown > 0 ? `${SEP}then${NB}rests${NB}${card.cooldown}` : "";
+  const rest = card.cooldown > 0 ? `${SEP}then${NB}waits${NB}${card.cooldown}` : "";
   const tail = `${rest}${perk ? `${SEP}${perk}` : ""}`;
   switch (card.kind) {
     case "weapon":
@@ -170,7 +187,7 @@ export function cardFace(hand: HandCard, slot: number, f: FighterState | null = 
     restTotal: special ? 0 : Math.max(rest, card.cooldown),
     level: hand.level,
     gilded: hand.gilded,
-    gildedText: hand.gilded ? (GILDED[hand.id]?.text ?? null) : null,
+    gildedText: hand.gilded ? waitWords(GILDED[hand.id]?.text ?? "") || null : null,
     passive,
     spent,
     frozen,

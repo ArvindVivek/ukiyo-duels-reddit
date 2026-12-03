@@ -167,7 +167,7 @@ function Moves() {
           </span>
         </div>
         <p className="tut-text">
-          <Hourglass aria-hidden="true" className="tut-inline-icon" /> Drafted cards hit harder, then <b>wait</b>: after you play one, it rests for {waiting.restTotal} turn
+          <Hourglass aria-hidden="true" className="tut-inline-icon" /> Drafted cards hit harder, then <b>wait</b>: after you play one, it waits {waiting.restTotal} turn
           {waiting.restTotal === 1 ? '' : 's'} (the number on it counts down) before you can play it again.
         </p>
       </div>

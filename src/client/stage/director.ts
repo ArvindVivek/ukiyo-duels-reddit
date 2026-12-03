@@ -356,7 +356,7 @@ export const planCues: PlanCues = (input) => {
       case "focus":
         return n > 0 ? `${owner(s).toLowerCase()} longest-resting card plays now, for ${n} more` : `${owner(s).toLowerCase()} longest-resting card plays now`;
       case "whetstone":
-        return `${owner(s).toLowerCase()} best weapon swings for ${n} more, then rests`;
+        return `${owner(s).toLowerCase()} best weapon swings for ${n} more, then waits`;
       case "frost":
         return `an attack now, then ${owner(t).toLowerCase()} bought cards freeze for ${n === 1 ? `${owner(t).toLowerCase()} next turn` : `${n} turns`}`;
       case "loaded-die":
@@ -1030,7 +1030,7 @@ function perkCaption(owner: string, perk: keyof typeof PERK_LABEL, amount: numbe
     case "flow":
       return `${owner} Flow: ready ${amount ?? 0} sooner`;
     case "toll":
-      return `${owner} Toll: their card rests ${amount ?? 0} longer`;
+      return `${owner} Toll: their card waits ${amount ?? 0} more turn${amount === 1 ? "" : "s"}`;
     default:
       return amount !== null ? `${owner} ${PERK_LABEL[perk]} ${amount}` : `${owner} ${PERK_LABEL[perk]}`;
   }
