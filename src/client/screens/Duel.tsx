@@ -395,6 +395,9 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
           </div>
         </div>
         <div ref={tilesRef} className="duel-tiles" aria-label="Rival's cards" role="group">
+          <small className="duel-tiles-label" aria-hidden="true">
+            Their cards
+          </small>
           {handFaces(rivalHand, rival).map((f) => (
             <span key={f.key} data-slot={f.key} className="duel-tile">
               <Card face={f} size="tile" state={f.rest > 0 ? 'resting' : 'ready'} />

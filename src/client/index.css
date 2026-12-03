@@ -396,8 +396,10 @@ body,
   padding: 0;
   gap: 0;
   overflow: hidden;
-  /* Wide screens keep the HUD in a centered column; the stage still runs edge to edge. */
-  --duel-pad: max(10px, calc((100% - 1100px) / 2));
+  /* Wide screens keep the HUD in a centered column (1100px, or 80% of a bigger screen: 1536px at
+     1920 wide); the stage still runs edge to edge. */
+  --duel-col: max(1100px, 80vw);
+  --duel-pad: max(10px, calc((100% - var(--duel-col)) / 2));
 }
 .duel-stage {
   position: absolute;
@@ -487,8 +489,19 @@ body,
 .duel-tile {
   display: inline-flex;
 }
-.duel-tile:nth-child(5) {
+.duel-tile:nth-of-type(5) {
   margin-left: 6px;
+}
+/* Names the row as the rival's, in the rival's red (their name in the bars above). */
+.duel-tiles-label {
+  align-self: center;
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: right;
+  color: #ff9a9c;
+  white-space: nowrap;
 }
 
 /* The stage window: everything the turn shows lives inside it. */
@@ -502,6 +515,17 @@ body,
 .duel-2d {
   position: absolute;
   inset: 0;
+}
+/* The tutorial's stage (stage/ScriptedStage.tsx): fills its positioned parent. */
+.sstage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sstage > canvas,
+.sstage > div {
+  width: 100%;
+  height: 100%;
 }
 .duel-2d-far,
 .duel-2d-near {
@@ -919,19 +943,24 @@ body,
   flex: 1;
   min-width: 0;
 }
+/* Six cards fill what the column leaves after the moves (240 to 320), Play or Skip (168), the two
+   16px gaps and the hand's own gaps and name overhang (about 60): up to 15% of the height, 150px at most. */
 .screen.duel[data-layout='wide'] .duel-hand .cs-hand {
-  --w: clamp(52px, min(6vw, 11dvh), 88px);
+  --w: clamp(52px, min((min(100vw - 20px, var(--duel-col)) - clamp(240px, 16vw, 320px) - 260px) / 6, 15dvh), 150px);
 }
 .screen.duel[data-layout='wide'] .duel-moves {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 240px;
+  width: clamp(240px, 16vw, 320px);
   flex: none;
 }
 .screen.duel[data-layout='wide'] .duel-act {
   flex-direction: column;
   align-items: stretch;
-  width: 220px;
+  width: 168px;
   flex: none;
+}
+.screen.duel[data-layout='wide'] .duel-go {
+  min-width: 0;
 }
 .screen.duel[data-layout='wide'] .cs-reveal {
   --w: clamp(80px, 16dvh, 140px);
