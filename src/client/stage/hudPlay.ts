@@ -1,5 +1,6 @@
 // What the duel HUD shows while a turn plays, folded from the same cues the 3D stage plays, so a
 // number pops as the blade lands and a health bar drops on the hit, never before. Pure.
+import { TIMELINE_MS } from '../../shared/engine/timeline';
 import type { BattleAction } from '../../shared/engine/turns';
 import type { Cue, DieRead, NumberTone, Playback, Side, TitleId } from './contracts';
 
@@ -112,5 +113,11 @@ export const TITLE_TEXT: Record<TitleId, { text: string; line?: string; tone: 'g
  * drifts up and fades. At 1.3s it began fading the moment it appeared and was easy to miss.
  */
 export const NUMBER_MS = 1900;
-/** How long both played cards hold big in the middle before tucking aside so the fight shows. */
-export const REVEAL_HOLD_MS = 1100;
+/** How long the played cards take to fade out (the `.reveal` transition in index.css). */
+export const REVEAL_FADE_MS = 320;
+/**
+ * How long both played cards hold big in the middle before they fade: timed so the fade ends with
+ * the reveal beat, and the clash (a guard going up, a blow, the dice) never plays behind a card.
+ * At 1100 the fade ran 120ms into the next beat, over the first blow of a turn without dice.
+ */
+export const REVEAL_HOLD_MS = TIMELINE_MS.reveal - REVEAL_FADE_MS;

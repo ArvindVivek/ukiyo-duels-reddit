@@ -649,7 +649,8 @@ function Reveal({ side, label, face, from }: RevealProps) {
         {label}
       </span>
       <div ref={cardRef} className="reveal-card">
-        {face ? <Card key={face.key} face={face} size="reveal" className="flip-in" /> : <CardBack />}
+        {/* Theirs turns a breath after yours, so the eye reads one, then the other. */}
+        {face ? <Card key={face.key} face={face} size="reveal" className={side === 'far' ? 'flip-in-late' : 'flip-in'} /> : <CardBack />}
       </div>
       <span className="reveal-name">{face ? face.name : ' '}</span>
     </div>

@@ -186,9 +186,35 @@ for (const size of [
     await toDuel(page);
     await expect(page.locator('.duel-loading')).toHaveAttribute('data-done', '', { timeout: 15_000 });
     const tag = `beats-${size.width}x${size.height}`;
-    // Turn 1 skipped (the rival's smoke hides them), then a weapon card (one that can crit) on
-    // turn 2, so the turn throws a die and lands a hit.
+    // Turn 1 is an Attack against the rival's smoke: no die is thrown (the engine rolls only for
+    // weapons and Lucky Roll), so it reads on the played cards alone. Both flip up and hold at full
+    // strength long enough to read, and no die is faked.
     await playAttack(page);
+    const read = await page.evaluate(
+      () =>
+        new Promise<{ fullMs: number; dice: number }>((done) => {
+          const start = performance.now();
+          let since = -1;
+          let fullMs = 0;
+          let dice = 0;
+          const tick = () => {
+            const cards = [...document.querySelectorAll('.reveal-card')];
+            const full = cards.length === 2 && cards.every((c) => Number(getComputedStyle(c.parentElement!).opacity) > 0.99);
+            if (full && since < 0) since = performance.now();
+            if (!full && since >= 0) {
+              fullMs = Math.max(fullMs, performance.now() - since);
+              since = -1;
+            }
+            dice += document.querySelectorAll('.dice-who').length;
+            const over = document.querySelector('.reveals[data-gone]') && since < 0;
+            if (over || performance.now() - start > 6000) return done({ fullMs, dice });
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }),
+    );
+    expect(read.fullMs, 'both played cards held up to be read').toBeGreaterThanOrEqual(700);
+    expect(read.dice, 'a die shown on a turn that rolled none').toBe(0);
     await page.getByRole('button', { name: 'Skip' }).click();
     await expect(page.getByLabel('Turn 2')).toBeVisible({ timeout: 5000 });
     await page.getByRole('group', { name: 'Your cards' }).getByRole('button', { name: /crit on/ }).first().click();
@@ -200,6 +226,9 @@ for (const size of [
     const skip = (await page.getByRole('button', { name: 'Skip' }).boundingBox())!;
     expect(skip.height).toBeGreaterThanOrEqual(43.5);
     expect(skip.width).toBeLessThan(120);
+    // Both played cards face up in the middle, once they have flown in and turned over.
+    await expect(page.locator('.reveal-card .uc-back')).toHaveCount(0, { timeout: 3000 });
+    await page.waitForTimeout(450);
     await shot(page, `${tag}-1-reveal`);
 
     // The dice: each lands in its thrower's corner after the played cards have gone.
