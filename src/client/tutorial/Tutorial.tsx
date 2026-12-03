@@ -2,22 +2,28 @@
 // moves and the wait, play one turn, and see how a win scores. Shown on the first open, skippable at
 // every step, and reopened from the draft's "How to play" button. It takes over the whole screen so
 // nothing behind it can be tapped.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Hourglass, Swords, Trophy, X } from 'lucide-react';
-import { fighterName } from '../../shared/daily/rival';
-import { BASE_HP, MAX_TURNS, STRIKE_DAMAGE } from '../../shared/engine/turns';
+import { fighterName, type FighterId } from '../../shared/daily/rival';
+import { RIVAL, YOU } from '../../shared/daily/run';
+import { MAX_TURNS, STRIKE_DAMAGE } from '../../shared/engine/turns';
 import { SCORE } from '../../shared/daily/tuning';
 import { Card } from '../card/Card';
 import { MOVES, moveFace, type CardFace } from '../card/cardModel';
 import { slotFace } from '../faces';
 import { flyTo } from '../screens/fly';
 import { HpBar, Portrait } from '../ui';
-import { TUTORIAL_PAIR, TUTORIAL_WAIT_CARD } from './script';
+import { TUTORIAL_PAIR, TUTORIAL_TURN, TUTORIAL_WAIT_CARD } from './script';
+import { TutorialStage } from './TutorialStage';
+import '../screens/draft.css';
 import './tutorial.css';
 
 const STEPS = 4;
 
-export function Tutorial({ rival, onClose }: { rival: string; onClose: () => void }) {
+/** Step 3's scripted turns, in the stage's shape. */
+const TURNS = [TUTORIAL_TURN.outcome];
+
+export function Tutorial({ rival, onClose }: { rival: FighterId; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const name = fighterName(rival);
   const last = step === STEPS - 1;
@@ -177,37 +183,55 @@ const MOVE_WORDS = {
 } as const;
 
 /**
- * Step 3: one scripted turn. A 2D stand-in: the Attack card flips in and the rival loses health.
- * TODO(stage): mount the 3D stage here and play the scripted TurnOutcome (script.ts) through the
- * stage agent's replay API once it lands in src/client/stage/.
+ * Step 3: one scripted turn on the stage (TutorialStage.tsx). Tapping Attack plays the real engine
+ * outcome from script.ts (the rival Attacks too); when it lands, both health bars drop and the
+ * lesson line shows.
  */
-function OneTurn({ rival, name, onDone }: { rival: string; name: string; onDone: () => void }) {
-  const [played, setPlayed] = useState(false);
+function OneTurn({ rival, name, onDone }: { rival: FighterId; name: string; onDone: () => void }) {
+  const [stageStep, setStageStep] = useState(-1);
+  const [landed, setLanded] = useState(false);
+  const played = stageStep >= 0;
   const attack = moveFace('strike');
-  const hp = played ? BASE_HP - STRIKE_DAMAGE : BASE_HP;
+  const { hands, maxHp, outcome } = TUTORIAL_TURN;
+  const lost = { you: maxHp.you - outcome.hp[YOU], rival: maxHp.rival - outcome.hp[RIVAL] };
   const play = () => {
-    if (played) return;
-    setPlayed(true);
-    onDone();
+    if (!played) setStageStep(0);
   };
+  const onTurnEnd = useCallback(() => {
+    setLanded(true);
+    onDone();
+  }, [onDone]);
   return (
     <div className="tut-step">
       <h2 className="display tut-title">Play a turn</h2>
       <p className="tut-text">Tap Attack to play it.</p>
       <div className="tut-arena">
-        <div className="tut-fighter" data-hit={played ? '' : undefined}>
-          <Portrait fighter={rival} size={88} />
-          <span className="tut-fighter-name">The {name}</span>
-          <HpBar hp={hp} max={BASE_HP} label={`The ${name}'s health`} />
-          {played && <span className="tut-float">-{STRIKE_DAMAGE}</span>}
+        <div className="tut-stage">
+          <TutorialStage rival={rival} hands={hands} maxHp={maxHp} turns={TURNS} step={stageStep} onTurnEnd={onTurnEnd} />
+          <Side who="you" label="You" max={maxHp.you} lost={lost.you} landed={landed} badge={<span className="dr-you-badge tut-you-badge">You</span>} />
+          <Side who="rival" label={`The ${name}`} max={maxHp.rival} lost={lost.rival} landed={landed} badge={<Portrait fighter={rival} size={44} />} />
         </div>
         <div className="tut-play" data-played={played ? '' : undefined}>
           <Card face={attack} size="hand" state={played ? 'lifted' : 'ready'} onTap={played ? undefined : play} className={played ? 'flip-in' : undefined} />
         </div>
       </div>
-      <p className="tut-after" data-show={played ? '' : undefined}>
-        A hit! The bar is their <b>health</b>. Bring it to zero to win. If neither falls in {MAX_TURNS} turns, the one with more health left wins.
+      <p className="tut-after" data-show={landed ? '' : undefined}>
+        You both moved at once, so you both hit. The bar is <b>health</b>: bring theirs to zero to win. After {MAX_TURNS} turns, more health left wins.
       </p>
+    </div>
+  );
+}
+
+/** One side's health panel over the stage: who it is, the bar, and the hit floating up when it lands. */
+function Side({ who, label, max, lost, landed, badge }: { who: 'you' | 'rival'; label: string; max: number; lost: number; landed: boolean; badge: ReactNode }) {
+  return (
+    <div className="tut-fighter" data-who={who} data-hit={landed ? '' : undefined}>
+      {badge}
+      <div className="tut-fighter-hud">
+        <span className="tut-fighter-name">{label}</span>
+        <HpBar hp={landed ? max - lost : max} max={max} label={`${who === 'you' ? 'Your' : `${label}'s`} health`} />
+      </div>
+      {landed && <span className="tut-float">-{lost}</span>}
     </div>
   );
 }

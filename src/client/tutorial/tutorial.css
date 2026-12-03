@@ -232,13 +232,51 @@
   gap: 16px;
   width: 100%;
 }
-.tut-fighter {
+/* The stage fills this box; the tutorial draws its own health line over it (the stage has no HUD). */
+.tut-stage {
   position: relative;
+  width: 100%;
+  height: clamp(150px, 30dvh, 340px);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+}
+.tut-stage > :first-child {
+  position: absolute;
+  inset: 0;
+}
+/* You top-left, the rival top-right, as in the duel. */
+.tut-fighter {
+  position: absolute;
+  top: 8px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: min(100%, 280px);
+  width: min(calc(50% - 12px), 260px);
+  padding: 5px 8px 5px 5px;
+  border-radius: 14px;
+  background: rgb(14 10 8 / 0.78);
+  border: 1px solid var(--hud-line);
+}
+.tut-fighter[data-who='you'] {
+  left: 8px;
+}
+.tut-fighter[data-who='rival'] {
+  right: 8px;
+}
+.tut-you-badge {
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+}
+.tut-fighter-hud {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
 }
 .tut-fighter[data-hit] .portrait {
   animation: shake 420ms ease both;
@@ -248,12 +286,16 @@
 }
 .tut-fighter-name {
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+/* Under the health panel's right end, clear of the bar's numbers. */
 .tut-float {
   position: absolute;
-  top: 10px;
-  right: 30px;
+  top: calc(100% + 2px);
+  right: 14px;
   font-family: var(--font-duel-display), system-ui, sans-serif;
   font-size: 34px;
   color: #ff6b5b;
@@ -316,5 +358,12 @@
   }
   .tut-after {
     font-size: 17px;
+  }
+}
+
+/* Short screens: the stage gives up height so the lesson line stays clear of the Next button. */
+@media (max-height: 700px) {
+  .tut-stage {
+    height: clamp(120px, 22dvh, 200px);
   }
 }
