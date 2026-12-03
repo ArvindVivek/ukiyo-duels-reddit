@@ -7,7 +7,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { FastForward, Play } from 'lucide-react';
 import type { DayState } from '../../shared/api';
 import { fighterName } from '../../shared/daily/rival';
-import { pickedHand, RIVAL, YOU } from '../../shared/daily/run';
+import { pickedHand, RIVAL, rivalHand as rivalHandOf, YOU } from '../../shared/daily/run';
 import type { BattleAction } from '../../shared/engine/turns';
 import { Card, CardBack } from '../card/Card';
 import { cardFace, facePlayable, kindOf, MOVES, moveFace, type CardFace, type CardState } from '../card/cardModel';
@@ -171,7 +171,7 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const rival = run.rival;
   const rivalName = fighterName(day.rival.fighter);
   const mine = pickedHand(run);
-  const rivalHand = run.rivalHand;
+  const rivalHand = rivalHandOf(run);
   const fighters = useMemo(() => stageFighters(day.rival.fighter, `The ${rivalName}`), [day.rival.fighter, rivalName]);
   const arena = useMemo(() => arenaFor(day.date), [day.date]);
 
