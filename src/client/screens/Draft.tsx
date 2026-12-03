@@ -1,9 +1,10 @@
-// The draft: six rounds of "take one of three". Rounds 1-4 fill the card slots, 5-6 the abilities.
+// The pair draft: six rounds of "keep one of two, the other goes to the rival". You choose in
+// rounds 1, 3 and 5, the rival in 2, 4 and 6. Rounds 1-4 fill the card slots, 5-6 the abilities.
 // Tap a card to read it (it lifts and its full line shows below), then take it.
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { HAND_CARD_SLOTS, HAND_SLOTS } from '../../shared/engine/types';
-import { currentOffer, pickedHand } from '../../shared/daily/run';
+import { currentPair, draftRows, pickedHand, YOUR_PICKS } from '../../shared/daily/run';
 import { fighterName } from '../../shared/daily/rival';
 import type { DayState } from '../../shared/api';
 import { Card, EmptySlot } from '../card/Card';
@@ -17,14 +18,16 @@ const KIND_WORD = { attack: 'Weapon', defend: 'Shield', heal: 'Healing', ability
 
 export function Draft({ day, snap, ctl }: { day: DayState; snap: Snapshot; ctl: RunController }) {
   const { run } = snap;
-  const round = run.log.picks.length + 1;
-  const offer = currentOffer(run);
+  const round = run.draft.round;
+  const myPick = run.log.picks.length + 1;
+  const rivalLast = draftRows(run).filter((r) => r.chooser === 'rival' && r.taken !== null).at(-1);
+  const offer = currentPair(run);
   const faces = offer.map((id) => cardFace(handCard(id), round - 1));
   const [chosen, setChosen] = useState<{ round: number; i: number }>({ round, i: 0 });
   const sel = chosen.round === round ? chosen.i : 0;
   const face = faces[sel];
   const ability = round > HAND_CARD_SLOTS;
-  // The heading counts all six picks; the chip says which kind this round fills.
+  // The heading counts your three picks; the chip says which hand slot this round fills.
   const kind = ability ? `Ability ${round - HAND_CARD_SLOTS} of ${HAND_SLOTS - HAND_CARD_SLOTS}` : `Card ${round} of ${HAND_CARD_SLOTS}`;
   const picked = handFaces(pickedHand(run));
 
@@ -36,15 +39,21 @@ export function Draft({ day, snap, ctl }: { day: DayState; snap: Snapshot; ctl: 
       <div className="center" style={{ gap: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <h1 className="display" style={{ fontSize: 32, margin: 0 }}>
-            Pick {round} of {HAND_SLOTS}
+            Pick {myPick} of {YOUR_PICKS}
           </h1>
           <span className="chip" style={ability ? { background: 'var(--hud-gold)', color: 'var(--ink-line)', borderColor: 'var(--hud-gold)' } : undefined}>
             {kind}
           </span>
         </div>
         <p className="hint" style={{ margin: 0, fontSize: 15 }}>
-          {ability ? 'Abilities are special moves. Each one plays once a fight.' : 'Build a hand to beat the rival. Tap a card to read it.'}
+          {ability ? 'Abilities are special moves. Each one plays once a fight.' : 'Keep one. The rival gets the other. Tap a card to read it.'}
         </p>
+        {rivalLast && rivalLast.taken !== null && (
+          <p className="hint" style={{ margin: 0, fontSize: 15 }}>
+            The rival kept {cardFace(handCard(rivalLast.pair[rivalLast.taken]), rivalLast.round - 1).name} and gave you{' '}
+            {cardFace(handCard(rivalLast.pair[1 - rivalLast.taken]), rivalLast.round - 1).name}.
+          </p>
+        )}
       </div>
 
       <div className="center" style={{ gap: 12 }}>

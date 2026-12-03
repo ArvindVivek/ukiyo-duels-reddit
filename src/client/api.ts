@@ -3,6 +3,7 @@
 import type {
   ApiError,
   DayState,
+  OkResponse,
   PickRequest,
   PickResponse,
   ShareRequest,
@@ -52,4 +53,5 @@ export const api = {
   pick: (req: PickRequest) => post<PickResponse>('/api/pick', req),
   turn: (req: TurnRequest) => post<TurnResponse>('/api/turn', req),
   share: (req: ShareRequest) => post<ShareResponse>('/api/share', req),
+  tutorialDone: () => post<OkResponse>('/api/tutorial-done', {}),
 };
