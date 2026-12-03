@@ -2,15 +2,14 @@
 // Whatever the beats, the health it ends on must be the engine's, and no line may read broken.
 import { describe, expect, it } from 'vitest';
 import { playbackSteps } from '../../src/client/playback';
-import { fallbackRival } from '../../src/shared/daily/rival';
-import { pickCard, playTurn, RIVAL, startRun, YOU, type Run } from '../../src/shared/daily/run';
+import { pickCard, playTurn, RIVAL, startRun, YOU, YOUR_PICKS, type Run } from '../../src/shared/daily/run';
 import { daySeed } from '../../src/shared/daily/day';
 import { legalActions } from '../../src/shared/engine/turns';
 
 function playDay(date: string, pickIndex: number, check: (run: Run, steps: ReturnType<typeof playbackSteps>) => void) {
   const seed = daySeed(date);
-  const run = startRun(seed, fallbackRival(seed).hand);
-  for (let i = 0; i < 6; i++) pickCard(run, (pickIndex + i) % 3);
+  const run = startRun(seed);
+  for (let i = 0; i < YOUR_PICKS; i++) pickCard(run, (pickIndex + i) % 2);
   while (!run.result) {
     const before = { [YOU]: run.you!.hp, [RIVAL]: run.rival!.hp };
     // Cycle through whatever is legal so cards, abilities and plain moves all get played.

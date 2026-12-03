@@ -1,17 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TurnResponse } from '../../src/shared/api';
 import { daySeed } from '../../src/shared/daily/day';
-import { typicalPicks } from '../../src/shared/daily/fair';
-import { fallbackRival } from '../../src/shared/daily/rival';
-import { replayRun, rivalAction } from '../../src/shared/daily/run';
+import { typicalDrafter } from '../../src/shared/daily/fair';
+import { dayRival } from '../../src/shared/daily/rival';
+import { phaseOf, pickCard, replayRun, rivalAction, startRun } from '../../src/shared/daily/run';
 import { chooseAction } from '../../src/shared/engine/policy';
 import { seededRng } from '../../src/shared/engine/rng';
-import { ensureDailyPost, getRival, loadState, pick, share, turn, type Deps } from '../../src/server/core/game';
+import { ensureDailyPost, getRival, loadState, markTutorialDone, pick, share, turn, type Deps } from '../../src/server/core/game';
 import { fakeDeps } from './fakes';
 
 const D1 = '2026-12-01';
 const D2 = '2026-12-02';
 const user = (n: number) => ({ userId: `t2_u${n}`, username: `player${n}` });
+
+/** Your three picks as a typical player makes them (the rival's picks happen in between). */
+function typicalPicks(seed: string): number[] {
+  const run = startRun(seed);
+  while (phaseOf(run) === 'draft') pickCard(run, typicalDrafter(run.draft));
+  return run.log.picks;
+}
 
 /** Plays a whole ranked run through the API the way a client would; returns the final response. */
 async function playRanked(deps: Deps, v: { userId: string; username: string }, date: string, noise = 2.5) {
@@ -20,10 +27,9 @@ async function playRanked(deps: Deps, v: { userId: string; username: string }, d
     const r = await pick(deps, v, { date, round, choice });
     expect(r.ok).toBe(true);
   }
-  const rival = await getRival(deps, date);
   for (let t = 1; t <= 20; t++) {
     const state = await loadState(deps, date, v);
-    const { run } = replayRun(daySeed(date), rival.hand, state.run!);
+    const { run } = replayRun(daySeed(date), state.run!);
     const action = chooseAction(run.you!, run.rival!, seededRng(v.userId, t), noise);
     const r = (await turn(deps, v, { date, turn: t, action })) as TurnResponse;
     expect(r.ok).toBe(true);
@@ -38,11 +44,20 @@ describe('draft validation', () => {
     expect(await pick(deps, null, { date: D1, round: 0, choice: 0 })).toMatchObject({ ok: false, code: 'login' });
     expect(await pick(deps, user(1), { date: '2026-12-09', round: 0, choice: 0 })).toMatchObject({ code: 'bad' });
     expect(await pick(deps, user(1), { date: D1, round: 1, choice: 0 })).toMatchObject({ code: 'conflict' });
-    expect(await pick(deps, user(1), { date: D1, round: 0, choice: 3 })).toMatchObject({ code: 'bad' });
+    // A pair has two cards: 2 is out of range now.
+    expect(await pick(deps, user(1), { date: D1, round: 0, choice: 2 })).toMatchObject({ code: 'bad' });
     expect(await pick(deps, user(1), { date: D1, round: 0, choice: '1' })).toMatchObject({ code: 'bad' });
-    expect(await pick(deps, user(1), { date: D1, round: 0, choice: 2 })).toMatchObject({ ok: true, log: { picks: [2] } });
+    expect(await pick(deps, user(1), { date: D1, round: 0, choice: 1 })).toMatchObject({ ok: true, log: { picks: [1] } });
     // A retry of the same round (double tap) is a conflict, not a second pick.
-    expect(await pick(deps, user(1), { date: D1, round: 0, choice: 1 })).toMatchObject({ code: 'conflict' });
+    expect(await pick(deps, user(1), { date: D1, round: 0, choice: 0 })).toMatchObject({ code: 'conflict' });
+  });
+
+  it('takes three picks, the rival picking in between, then refuses a fourth', async () => {
+    const { deps } = fakeDeps(D1);
+    const v = user(1);
+    for (const round of [0, 1, 2]) expect(await pick(deps, v, { date: D1, round, choice: 0 })).toMatchObject({ ok: true });
+    expect((await loadState(deps, D1, v)).run!.picks).toEqual([0, 0, 0]);
+    expect(await pick(deps, v, { date: D1, round: 3, choice: 0 })).toMatchObject({ ok: false });
   });
 
   it('refuses moves before the draft is done', async () => {
@@ -80,9 +95,8 @@ describe('ranked duel', () => {
     const v = user(1);
     for (const [round, choice] of typicalPicks(daySeed(D1)).entries()) await pick(deps, v, { date: D1, round, choice });
     const r = (await turn(deps, v, { date: D1, turn: 1, action: { kind: 'guard' } })) as TurnResponse;
-    const rival = await getRival(deps, D1);
     // The client replays the log up to the turn and asks the shared policy for the rival's move.
-    const { run } = replayRun(daySeed(D1), rival.hand, { picks: r.log.picks, actions: [] });
+    const { run } = replayRun(daySeed(D1), { picks: r.log.picks, actions: [] });
     expect(rivalAction(run)).toEqual(r.rival);
   });
 });
@@ -142,37 +156,27 @@ describe('streaks and flair', () => {
   });
 });
 
-describe('rival rollover', () => {
-  it('day one is the house rival; tomorrow is a fair winning hand from today, frozen once set', async () => {
-    const { deps, at } = fakeDeps(D1);
-    expect(await getRival(deps, D1)).toEqual(fallbackRival(daySeed(D1)));
-    const winners: string[] = [];
-    for (let i = 1; i <= 8; i++) {
-      const r = await playRanked(deps, user(i), D1, 1);
-      if (r.finish!.score.total >= 1000) winners.push(user(i).username);
-    }
-    expect(winners.length).toBeGreaterThan(0);
-    at(D2);
-    const rival = await getRival(deps, D2);
-    if (rival.author) {
-      expect(winners).toContain(rival.author);
-      expect(rival.fromDate).toBe(D1);
-    } else {
-      expect(rival).toEqual(fallbackRival(daySeed(D2)));
-    }
-    // More results on day one after the rollover do not change day two's rival.
-    await playRanked(deps, user(99), D1, 0.5);
-    expect(await getRival(deps, D2)).toEqual(rival);
+describe('the rival', () => {
+  it('is the day\'s fighter, whatever has been played', async () => {
+    const { deps } = fakeDeps(D1);
+    expect(getRival(D1)).toEqual(dayRival(daySeed(D1)));
+    await playRanked(deps, user(1), D1);
+    expect((await loadState(deps, D1, user(1))).rival).toEqual(dayRival(daySeed(D1)));
+    expect((await loadState(deps, D2, null)).rival).toEqual(dayRival(daySeed(D2)));
   });
+});
 
-  it('skips a losing top entry and falls back to the house hand', async () => {
-    const { deps, at } = fakeDeps(D1);
-    await deps.redis.hSet(`entry:${D1}`, {
-      t2_x: JSON.stringify({ won: false, turns: 20, hpLeft: 0, dealt: 30, name: 'x', hand: [], score: 300 }),
-    });
-    await deps.redis.zAdd(`board:${D1}`, { member: 't2_x', score: 300e6 });
-    at(D2);
-    expect(await getRival(deps, D2)).toEqual(fallbackRival(daySeed(D2)));
+describe('tutorial', () => {
+  it('is not done at first, is stored per user once marked, and needs a login', async () => {
+    const { deps } = fakeDeps(D1);
+    expect((await loadState(deps, D1, user(1))).me.tutorialDone).toBe(false);
+    expect((await loadState(deps, D1, null)).me.tutorialDone).toBe(false);
+    expect(await markTutorialDone(deps, null)).toMatchObject({ ok: false, code: 'login' });
+    expect(await markTutorialDone(deps, user(1))).toEqual({ ok: true });
+    expect(await markTutorialDone(deps, user(1))).toEqual({ ok: true });
+    expect((await loadState(deps, D1, user(1))).me.tutorialDone).toBe(true);
+    expect((await loadState(deps, D2, user(1))).me.tutorialDone).toBe(true);
+    expect((await loadState(deps, D1, user(2))).me.tutorialDone).toBe(false);
   });
 });
 

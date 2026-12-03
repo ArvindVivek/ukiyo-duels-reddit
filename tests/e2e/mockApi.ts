@@ -3,8 +3,8 @@
 import type { Page, Route } from '@playwright/test';
 import type { BoardRow, DayState, Finish } from '../../src/shared/api';
 import { daySeed, dayNumber } from '../../src/shared/daily/day';
-import { communityRival, fallbackRival } from '../../src/shared/daily/rival';
-import { pickCard, playTurn, startRun, type Run } from '../../src/shared/daily/run';
+import { dayRival } from '../../src/shared/daily/rival';
+import { pickCard, playTurn, startRun, YOUR_PICKS, type Run } from '../../src/shared/daily/run';
 import { scoreRun } from '../../src/shared/daily/score';
 import { shareText } from '../../src/shared/daily/share';
 
@@ -19,18 +19,19 @@ export function board(me: { name: string; score: number; won: boolean; turns: nu
   return rows;
 }
 
-export type MockOptions = { loggedIn?: boolean; community?: boolean; finished?: boolean; streak?: number };
+// `community` is the retired community-rival switch; it is accepted and ignored so older specs still compile.
+export type MockOptions = { loggedIn?: boolean; community?: boolean; finished?: boolean; streak?: number; tutorialDone?: boolean };
 
 export async function mockApi(page: Page, opts: MockOptions = {}) {
-  const { loggedIn = true, community = true, streak = 4 } = opts;
+  const { loggedIn = true, streak = 4, tutorialDone = true } = opts;
   const seed = daySeed(DATE);
-  const rival = community ? communityRival(seed, fallbackRival(daySeed('2026-12-06')).hand, 'kintsugi_kat', '2026-12-06') : fallbackRival(seed);
-  let run: Run = startRun(seed, rival.hand);
+  const rival = dayRival(seed);
+  let run: Run = startRun(seed);
   let finish: Finish | null = null;
 
   if (opts.finished) {
-    // A finished run: draft the first card each round, then Attack until it ends.
-    for (let i = 0; i < 6; i++) pickCard(run, 0);
+    // A finished run: keep the first card of each of your pairs, then Attack until it ends.
+    for (let i = 0; i < YOUR_PICKS; i++) pickCard(run, 0);
     while (!run.result) playTurn(run, { kind: 'strike' });
     finish = { score: scoreRun(run.result), rank: 3, of: 41, streak, shared: false };
   }
@@ -41,7 +42,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
     isToday: true,
     seed,
     rival,
-    me: { loggedIn, username: loggedIn ? 'you_player' : null, streak, best: 9 },
+    me: { loggedIn, username: loggedIn ? 'you_player' : null, streak, best: 9, tutorialDone },
     run: loggedIn && (run.log.picks.length || finish) ? run.log : null,
     finish,
     board: board(finish && run.result ? { name: 'you_player', score: finish.score.total, won: run.result.won, turns: run.result.turns, hpLeft: run.result.hpLeft } : null),
@@ -67,6 +68,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
     if (run.result) finish = { score: scoreRun(run.result), rank: 3, of: 41, streak: streak + 1, shared: false };
     return json(route, { ok: true, log: run.log, rival: r.rival, finish });
   });
+  await page.route('**/api/tutorial-done', (route) => json(route, { ok: true }));
   await page.route('**/api/share', async (route) => {
     if (!finish || !run.result) return json(route, { ok: false, code: 'bad', error: 'no run' }, 400);
     finish = { ...finish, shared: true };
@@ -75,7 +77,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
 
   return {
     reset: () => {
-      run = startRun(seed, rival.hand);
+      run = startRun(seed);
       finish = null;
     },
   };
