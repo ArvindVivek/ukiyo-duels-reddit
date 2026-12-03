@@ -9,9 +9,16 @@ import { formatScore, scoreRun, type Score } from '../../shared/daily/score';
 import { shareText } from '../../shared/daily/share';
 import { SCORE } from '../../shared/daily/tuning';
 import { api, FRIENDLY, isFail } from '../api';
+import { useLayout } from '../layout';
 import { Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
 import { Header } from './Header';
+import './screens.css';
+
+/** "11 damage dealt × 10" reads as "11 damage dealt, 10 points each": no bare multiplier. */
+function plainPart(label: string): string {
+  return label.replace(/ × (\d+)$/, (_m, n: string) => `, ${n} points each`);
+}
 
 /** Counts up to the score so a gain is seen, not swapped in. */
 function useTicker(target: number, ms = 900): number {
@@ -44,6 +51,7 @@ export function Result({
   onPractice: () => void;
 }) {
   const { run, mode, finish } = snap;
+  const layout = useLayout().mode;
   const ranked = mode === 'ranked';
   const result = run.result;
   const score: Score | null = ranked && finish ? finish.score : result ? scoreRun(result) : null;
@@ -88,13 +96,14 @@ export function Result({
   const next = nextStep({ won, rival, rivalHp: run.rival?.hp ?? null, rivalMax: run.rival?.maxHp ?? null, isToday: day.isToday, streak: ranked ? (finish?.streak ?? 0) : 0, hoursLeft });
 
   return (
-    <div className="screen fade-in">
+    <div className="screen rs fade-in" data-layout={layout}>
       <Header day={day} mode={mode} streak={finish?.streak} />
-      {/* The one result card: it takes the free height and spreads its sections through it. */}
-      <div className="panel grow" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 8, padding: '10px 12px' }}>
-      <div className="center" style={{ gap: 4 }}>
-        <Portrait fighter={day.rival.fighter} size={64} />
-        <h1 className="display pop-in" style={{ fontSize: 38, margin: 0, color: won ? 'var(--hud-gold)' : 'var(--hud-text)' }}>
+      {/* The one result card: it takes the free height and spreads its sections through it. On a
+          wide screen the verdict and score sit left, the breakdown and board right. */}
+      <div className="panel rs-card">
+      <div className="rs-top">
+        <Portrait fighter={day.rival.fighter} size={layout === 'wide' ? 96 : 64} />
+        <h1 className="display pop-in rs-verdict" style={{ color: won ? 'var(--hud-gold)' : 'var(--hud-text)' }}>
           {won ? 'Victory!' : 'Defeated'}
         </h1>
         <span className="dim" style={{ fontSize: 15 }}>
@@ -103,11 +112,11 @@ export function Result({
         </span>
       </div>
 
-      <div className="center" style={{ gap: 6 }}>
-        <div className="display" style={{ fontSize: 52 }} aria-label={`Score ${score?.total ?? 0}`}>
+      <div className="rs-score">
+        <div className="display rs-total" aria-label={`Score ${score?.total ?? 0}`}>
           {formatScore(shown)}
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <div className="rs-chips">
           {ranked && finish && (
             <span className="chip">
               <Trophy aria-hidden="true" color="#f7b93e" /> #{finish.rank} of {finish.of}
@@ -122,7 +131,8 @@ export function Result({
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }} role="tablist">
+      <div className="rs-detail">
+      <div className="rs-tabs" role="tablist">
         {(['score', 'board'] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className="chip-btn" style={tab === t ? { background: 'var(--hud-gold)', color: 'var(--ink-line)', borderColor: 'var(--hud-gold)' } : undefined} onClick={() => setTab(t)}>
             {t === 'score' ? 'How you scored' : "Today's top 10"}
@@ -131,7 +141,7 @@ export function Result({
       </div>
 
       {/* Sized to its content, scrolling inside when the screen is short. */}
-      <div data-scrolls style={{ flex: '0 1 auto', minHeight: 0, padding: '8px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', background: 'var(--hud-panel-2)', borderRadius: 12 }}>
+      <div data-scrolls className="rs-box">
         {tab === 'score' ? (
           <ScoreParts score={score} />
         ) : board ? (
@@ -142,14 +152,14 @@ export function Result({
           </div>
         )}
       </div>
-
-      <p className="gold" style={{ margin: 0, fontSize: 15, lineHeight: 1.3, textAlign: 'center' }}>
-        {next}
-      </p>
       </div>
 
+      <p className="gold rs-next">{next}</p>
+      </div>
+
+      <div className="rs-actions">
       {ranked && finish && preview && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="rs-share">
           <button type="button" className="btn btn-gold btn-wide" disabled={shared || sharing} onClick={() => void share()}>
             <MessageSquare className="btn-icon" aria-hidden="true" /> {shared ? 'Shared to comments' : 'Share to comments'}
           </button>
@@ -175,6 +185,7 @@ export function Result({
       >
         <RotateCcw className="btn-icon" aria-hidden="true" /> Practice rematch (not scored)
       </button>
+      </div>
     </div>
   );
 }
@@ -194,7 +205,7 @@ function ScoreParts({ score }: { score: Score | null }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {score.parts.map((p) => (
         <div key={p.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16 }}>
-          <span>{p.label}</span>
+          <span>{plainPart(p.label)}</span>
           <strong>+{formatScore(p.points)}</strong>
         </div>
       ))}
