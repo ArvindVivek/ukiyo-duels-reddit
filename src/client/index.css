@@ -729,9 +729,11 @@ body,
 }
 
 /* The caption band: a fixed strip of its own between the stage and your hand. */
+/* Two caption lines fit in 54px; a rare third line grows the band rather than spilling out. */
 .duel-band {
   flex: none;
-  height: 54px;
+  min-height: 54px;
+  padding-block: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -744,9 +746,11 @@ body,
   background: rgb(20 16 14 / 0.88);
   border: 1px solid var(--hud-line);
   font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
-  font-size: 17px;
+  /* Steps down on a narrow phone so a long two-sided line still fits in two lines. */
+  font-size: clamp(15px, 4.4vw, 17px);
   line-height: 1.15;
   text-align: center;
+  text-wrap: balance;
   text-shadow: 0 2px 0 var(--ink-line);
 }
 .duel-caption-hint {
