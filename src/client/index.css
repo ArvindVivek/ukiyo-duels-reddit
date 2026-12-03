@@ -764,33 +764,44 @@ body,
   top: 0;
   translate: -50% 0;
   font-family: var(--font-duel-display), system-ui, sans-serif;
-  font-size: 32px;
+  font-size: 44px;
+  line-height: 1;
   white-space: nowrap;
   color: #ff6b6b;
+  /* A dark outline all the way round plus a soft dark halo, so the number reads on sky, water,
+     planks or a white hit flash alike. */
   text-shadow:
+    -2px -2px 0 var(--ink-line),
+    2px -2px 0 var(--ink-line),
+    -2px 2px 0 var(--ink-line),
+    2px 2px 0 var(--ink-line),
+    0 -2px 0 var(--ink-line),
     0 2px 0 var(--ink-line),
-    0 0 8px rgb(0 0 0 / 0.7);
-  animation: float-up var(--dn-ms, 1300ms) ease-out forwards;
+    -2px 0 0 var(--ink-line),
+    2px 0 0 var(--ink-line),
+    0 4px 0 var(--ink-line),
+    0 0 14px rgb(0 0 0 / 0.85);
+  animation: float-up var(--dn-ms, 1900ms) ease-out forwards;
 }
 .dn small {
   font-family: var(--font-duel-body), system-ui, sans-serif;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
 }
 .dn[data-tone='crit'] {
   color: var(--hud-gold);
-  font-size: 42px;
+  font-size: 56px;
 }
 .dn[data-tone='glance'] {
   color: #ffb1a1;
-  font-size: 26px;
+  font-size: 36px;
 }
 .dn[data-tone='heal'] {
   color: #5be08d;
 }
 .dn[data-tone='block'] {
   color: #8fbaff;
-  font-size: 26px;
+  font-size: 36px;
 }
 .dn[data-tone='poison'] {
   color: #c99bff;
@@ -1284,18 +1295,37 @@ body,
   --w: clamp(80px, 16dvh, 140px);
 }
 
+/* A number pops in, holds still at full strength for most of its life (NUMBER_MS), then drifts
+   up and fades: it is read first, then leaves. */
 @keyframes float-up {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.8);
+    transform: translateY(10px) scale(0.6);
   }
-  15% {
+  10% {
     opacity: 1;
-    transform: translateY(0) scale(1.1);
+    transform: translateY(0) scale(1.15);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(-34px) scale(1);
+    transform: translateY(-34px) scale(0.95);
+  }
+}
+@keyframes dn-still {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 .shake {
@@ -1407,7 +1437,10 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dn,
+  /* A number still has to be read: it stands still at full strength, then fades out. */
+  .dn {
+    animation: dn-still var(--dn-ms, 1900ms) linear forwards;
+  }
   .reveal,
   .shake,
   .pop-in,

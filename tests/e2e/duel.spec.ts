@@ -226,10 +226,32 @@ for (const size of [
     await expect(page.locator('.dice-who')).toHaveCount(0, { timeout: 3000 });
 
     // The hit: its number over the fighter who took it.
-    await expect(page.locator('.dn').first()).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(250);
-    await shot(page, `${tag}-3-impact`);
+    // It shows at full strength and stays that way long enough to read (it holds ~1.2s before fading).
+    // Read on the number's own animation clock (a phone screenshot can take half a second).
+    const num = page.locator('.dn').first();
+    await expect(num).toBeVisible({ timeout: 15_000 });
+    const opacityAt = (ms: number) =>
+      num.evaluate(
+        (e, at) =>
+          new Promise<{ t: number; opacity: string }>((done) => {
+            const tick = () => {
+              const t = Number(e.getAnimations()[0]?.currentTime ?? Infinity);
+              if (t >= at) return done({ t, opacity: getComputedStyle(e).opacity });
+              requestAnimationFrame(tick);
+            };
+            tick();
+          }),
+        ms,
+      );
+    const early = await opacityAt(250);
+    expect(early.t, 'checked soon after the hit').toBeLessThan(600);
+    expect(early.opacity, 'the damage number at the hit').toBe('1');
     await expectNoOverlap(page);
+    const later = await opacityAt(1100);
+    expect(later.t, 'checked about a second after the hit').toBeLessThan(1300);
+    expect(later.opacity, 'the damage number a second after the hit').toBe('1');
+    // The shot comes after the checks: a phone screenshot can take most of a second.
+    await shot(page, `${tag}-3-impact`);
 
     // The settle, then the hand comes back.
     await page.waitForTimeout(1600);

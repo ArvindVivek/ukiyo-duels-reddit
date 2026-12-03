@@ -148,11 +148,14 @@ function ReadOut({ live, fresh, move, theirs }: { live: CardFace; fresh: CardFac
   );
 }
 
-function FloatNum({ n }: { n: ShownNumber }) {
+/** A second number in the same lane steps this far clear of the first, so two never sit on each other. */
+const NUMBER_STEP_PX = 50;
+
+function FloatNum({ n, dy }: { n: ShownNumber; dy: number }) {
   const dx = ((n.id * 37) % 70) - 35;
   const text = n.tone === 'heal' ? `+${n.value}` : n.tone === 'block' ? `${n.value}` : `-${n.value}`;
   return (
-    <span className="dn" data-tone={n.tone} style={{ left: `calc(50% + ${dx}px)`, '--dn-ms': `${NUMBER_MS}ms` } as CSSProperties}>
+    <span className="dn" data-tone={n.tone} style={{ left: `calc(50% + ${dx}px)`, top: `${dy}px`, '--dn-ms': `${NUMBER_MS}ms` } as CSSProperties}>
       {text}
       {n.tone === 'block' && <small> blocked</small>}
       {n.tone === 'crit' && <small> crit</small>}
@@ -172,8 +175,9 @@ function Numbers({ list, side }: { list: ShownNumber[]; side: Side }) {
   }, [live]);
   return (
     <div className="dn-lane" data-side={side} aria-hidden="true">
-      {live.map((n) => (
-        <FloatNum key={n.id} n={n} />
+      {/* The rival's lane stacks down toward the middle, yours up toward it: neither runs off the stage. */}
+      {live.map((n, i) => (
+        <FloatNum key={n.id} n={n} dy={(side === 'far' ? 1 : -1) * i * NUMBER_STEP_PX} />
       ))}
     </div>
   );

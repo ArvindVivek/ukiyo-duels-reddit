@@ -106,7 +106,11 @@ export const TITLE_TEXT: Record<TitleId, { text: string; line?: string; tone: 'g
   flawless: { text: 'Flawless', line: 'Won at full health', tone: 'gold' },
 };
 
-/** How long a floating number stays up, in real ms (its CSS animation). */
-export const NUMBER_MS = 1300;
+/**
+ * How long a floating number stays up, in real ms (its CSS animation). 1.9s: it pops in over the
+ * first 10%, holds at full strength to 72% (about 1.2s, long enough to read on a phone), then
+ * drifts up and fades. At 1.3s it began fading the moment it appeared and was easy to miss.
+ */
+export const NUMBER_MS = 1900;
 /** How long both played cards hold big in the middle before tucking aside so the fight shows. */
 export const REVEAL_HOLD_MS = 1100;
