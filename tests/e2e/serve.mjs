@@ -15,6 +15,8 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.map': 'application/json',
+  '.json': 'application/json',
+  '.glb': 'model/gltf-binary',
 };
 
 createServer(async (req, res) => {
