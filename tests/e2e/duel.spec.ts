@@ -18,12 +18,15 @@ async function shot(page: Page, name: string) {
 async function toDuel(page: Page) {
   await mockApi(page);
   await page.goto('/game.html');
-  for (let i = 0; i < 6; i++) {
-    const take = page.getByRole('button', { name: /^Take / });
-    await expect(take).toBeEnabled();
+  // Take the first card each round until the versus screen offers the duel.
+  const start = page.getByRole('button', { name: 'Start the duel' });
+  for (let i = 0; i < 12; i++) {
+    const take = page.getByRole('button', { name: /^Take /, disabled: false });
+    await expect(take.or(start)).toBeVisible();
+    if (await start.isVisible()) break;
     await take.click();
   }
-  await page.getByRole('button', { name: 'Start the duel' }).click();
+  await start.click();
   await expect(page.getByRole('button', { name: 'Pick a move' })).toBeDisabled();
 }
 
