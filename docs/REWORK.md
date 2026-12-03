@@ -53,8 +53,12 @@ needed change is reported to the orchestrator.
   to play" button.
 
 ## Layout
-- `src/client/layout.ts` exports `useLayout()` and `LayoutMode = 'phone' | 'wide'`. It is frozen:
-  views read it and never sniff the user agent.
+- `src/client/layout.ts` exports `useLayout()`, `layoutMode(width, height)` and
+  `LayoutMode = 'phone' | 'compact' | 'wide'`. Views read it and never sniff the user agent.
+- Amended 2026-12-02 (UI redesign, asked for by the orchestrator): `compact` was added for boxes
+  that are neither a portrait phone nor big enough for side-by-side columns, such as Reddit's
+  desktop pop-up at about 717x640. The modes, their edges and each screen's layout per mode are in
+  `docs/UI-REDESIGN.md`.
 
 ## File ownership
 - Rules agent:
