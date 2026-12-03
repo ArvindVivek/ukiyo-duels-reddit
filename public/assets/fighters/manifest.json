@@ -1,0 +1,1172 @@
+{
+ "about": "Ukiyo Duels fighters: one skinned .glb per Wanderer plus the shared clip library anims.glb. Built by art/blender/characters (see build_fighter.py, build_anims.py, manifest.py).",
+ "format": {
+  "axes": "glTF: +Y up, the fighter faces +Z, its left is +X; meters.",
+  "compression": "EXT_meshopt_compression + KHR_mesh_quantization (three.js needs MeshoptDecoder); textures WebP.",
+  "skeleton": "Every fighter and anims.glb share one skeleton, node for node; clips bind by bone name.",
+  "pelvisRestY": 0.5,
+  "scaleToGraybox": 1.82,
+  "vertexColors": {
+   "COLOR_0": "flat albedo (toon: light it with a ramp, no texture)",
+   "COLOR_1": "dye mask: R = dye 1, G = dye 2, B = dye 3; black = never tinted (skin, hair, fur, props)"
+  },
+  "face": {
+   "mesh": "<id>_face, rigid to Head, alphaMode MASK 0.5, one atlas texture of four expressions",
+   "uvOffset": {
+    "neutral": [
+     0,
+     0
+    ],
+    "attack": [
+     0.5,
+     0
+    ],
+    "hurt": [
+     0,
+     0.5
+    ],
+    "ko": [
+     0.5,
+     0.5
+    ]
+   },
+   "note": "The UVs cover the top-left quarter; set map.offset to choose an expression."
+  },
+  "sockets": "Bones to parent props to; frames below are at rest (T-pose, arms out along X).",
+  "portraits": "Head and shoulders, 3/4 facing screen-left, transparent WebP, framed for a circle crop: @2x 256 px, @3x 384 px, named by the game's Wanderer id.",
+  "hat": "<id>_hat (what the Wanderer wears on its head, like Ronin's kasa), <id>_crest (hair or ears standing up off the crown) and <id>_snout (a muzzle) are their own skinned meshes, where the Wanderer has them: a mask hides the hat and the snout; headwear hides the hat and, unless it leaves the crown bare (head-headband), the crest.",
+  "gear": "gear.glb: one rigid, unskinned node per part, named by part id, its vertices in model space where the part sits on Ronin in the bind pose; no textures (COLOR_0 albedo, COLOR_1 black). To wear a part on Wanderer w: take fit[w][part] (none = as is), move each vertex p to O + s * (p + t - O), O the part's bone's bind origin and s one number or an [x, y, z] scale per axis (headwear fits each head on its own axes), then parent it to that bone keeping its world transform."
+ },
+ "anims": {
+  "file": "anims.glb",
+  "bytes": 382632,
+  "clips": {
+   "bow": {
+    "seconds": 1.2917,
+    "loop": false
+   },
+   "brace": {
+    "seconds": 2.5,
+    "loop": true
+   },
+   "cast": {
+    "seconds": 0.5,
+    "loop": false
+   },
+   "defeat": {
+    "seconds": 1.2917,
+    "loop": false
+   },
+   "dice": {
+    "seconds": 2,
+    "loop": false
+   },
+   "drink": {
+    "seconds": 1.3333,
+    "loop": false
+   },
+   "emote-dance": {
+    "seconds": 1,
+    "loop": true
+   },
+   "emote-fold": {
+    "seconds": 2.5,
+    "loop": true
+   },
+   "emote-nod": {
+    "seconds": 2.5,
+    "loop": false
+   },
+   "getup": {
+    "seconds": 1.5,
+    "loop": false
+   },
+   "guard": {
+    "seconds": 1.2083,
+    "loop": false
+   },
+   "heavy": {
+    "seconds": 2,
+    "loop": false
+   },
+   "hit-heavy": {
+    "seconds": 0.7083,
+    "loop": false
+   },
+   "hit-light": {
+    "seconds": 0.3333,
+    "loop": false
+   },
+   "idle": {
+    "seconds": 2.5,
+    "loop": true
+   },
+   "ko": {
+    "seconds": 2.375,
+    "loop": false
+   },
+   "ready": {
+    "seconds": 1.6667,
+    "loop": true
+   },
+   "shoot": {
+    "seconds": 0.9167,
+    "loop": false
+   },
+   "slash": {
+    "seconds": 1.5,
+    "loop": false
+   },
+   "stab": {
+    "seconds": 0.8333,
+    "loop": false
+   },
+   "stagger": {
+    "seconds": 0.4167,
+    "loop": false
+   },
+   "throw": {
+    "seconds": 1.3333,
+    "loop": false
+   },
+   "thrust": {
+    "seconds": 1.5417,
+    "loop": false
+   },
+   "victory": {
+    "seconds": 1.7917,
+    "loop": false
+   },
+   "walk-in": {
+    "seconds": 1.3333,
+    "loop": true
+   }
+  },
+  "animToClip": {
+   "idle": "idle",
+   "ready": "ready",
+   "walk-in": "walk-in",
+   "bow": "bow",
+   "slash": "slash",
+   "heavy": "heavy",
+   "thrust": "thrust",
+   "stab": "stab",
+   "throw": "throw",
+   "shoot": "shoot",
+   "guard": "guard",
+   "brace": "brace",
+   "drink": "drink",
+   "eat": "drink",
+   "cast": "cast",
+   "dice": "dice",
+   "hit-light": "hit-light",
+   "hit-heavy": "hit-heavy",
+   "stagger": "stagger",
+   "ko": "ko",
+   "getup": "getup",
+   "victory": "victory",
+   "defeat": "defeat"
+  }
+ },
+ "sockets": {
+  "socket_hand_L": {
+   "origin": [
+    0.6549,
+    0.8783,
+    -0.0507
+   ],
+   "x": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "y": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "z": [
+    -0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "socket_hand_R": {
+   "origin": [
+    -0.6549,
+    0.8783,
+    -0.0507
+   ],
+   "x": [
+    -0.0,
+    -1.0,
+    0.0
+   ],
+   "y": [
+    1.0,
+    -0.0,
+    -0.0
+   ],
+   "z": [
+    0.0,
+    -0.0,
+    1.0
+   ]
+  },
+  "socket_back": {
+   "origin": [
+    0.0,
+    0.8563,
+    -0.1438
+   ],
+   "x": [
+    1.0,
+    -0.0,
+    0.0
+   ],
+   "y": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "z": [
+    -0.0,
+    -0.0,
+    1.0
+   ]
+  }
+ },
+ "fighters": {
+  "ronin": {
+   "file": "ronin.glb",
+   "tris": 12752,
+   "bytes": 150156,
+   "meshes": [
+    "ronin_body",
+    "ronin_face",
+    "ronin_hat"
+   ],
+   "materials": [
+    "ronin_body",
+    "ronin_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "kimono and sleeves",
+    "2": "hakama",
+    "3": "obi and back knot"
+   },
+   "portraits": {
+    "2x": "portraits/ronin@2x.webp",
+    "3x": "portraits/ronin@3x.webp"
+   }
+  },
+  "kunoichi": {
+   "file": "kunoichi.glb",
+   "tris": 14268,
+   "bytes": 147540,
+   "meshes": [
+    "kunoichi_body",
+    "kunoichi_face",
+    "kunoichi_hat"
+   ],
+   "materials": [
+    "kunoichi_body",
+    "kunoichi_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "top, sleeves and hood",
+    "2": "shorts, leggings, leg ties, arm guards and lapels",
+    "3": "obi, knots, headband and scarf"
+   },
+   "portraits": {
+    "2x": "portraits/kunoichi@2x.webp",
+    "3x": "portraits/kunoichi@3x.webp"
+   }
+  },
+  "shrine-keeper": {
+   "file": "shrine-keeper.glb",
+   "tris": 13418,
+   "bytes": 156140,
+   "meshes": [
+    "shrine-keeper_body",
+    "shrine-keeper_face",
+    "shrine-keeper_hat"
+   ],
+   "materials": [
+    "shrine-keeper_body",
+    "shrine-keeper_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "white kosode and sleeves",
+    "2": "red hakama",
+    "3": "himo sash and front bow"
+   },
+   "portraits": {
+    "2x": "portraits/shrine-keeper@2x.webp",
+    "3x": "portraits/shrine-keeper@3x.webp"
+   }
+  },
+  "sumo": {
+   "file": "sumo.glb",
+   "tris": 14388,
+   "bytes": 154256,
+   "meshes": [
+    "sumo_body",
+    "sumo_crest",
+    "sumo_face"
+   ],
+   "materials": [
+    "sumo_body",
+    "sumo_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "mawashi (hip cloth)",
+    "2": "belt and back knot",
+    "3": "rope (tsuna) and rope knot"
+   },
+   "portraits": {
+    "2x": "portraits/sumo@2x.webp",
+    "3x": "portraits/sumo@3x.webp"
+   }
+  },
+  "warrior-monk": {
+   "file": "warrior-monk.glb",
+   "tris": 13718,
+   "bytes": 157872,
+   "meshes": [
+    "warrior-monk_body",
+    "warrior-monk_face"
+   ],
+   "materials": [
+    "warrior-monk_body",
+    "warrior-monk_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "robe and sleeves",
+    "2": "hakama",
+    "3": "kesa stole, obi and bead tassel"
+   },
+   "portraits": {
+    "2x": "portraits/warrior-monk@2x.webp",
+    "3x": "portraits/warrior-monk@3x.webp"
+   }
+  },
+  "kabuki-star": {
+   "file": "kabuki-star.glb",
+   "tris": 14564,
+   "bytes": 185728,
+   "meshes": [
+    "kabuki-star_body",
+    "kabuki-star_crest",
+    "kabuki-star_face"
+   ],
+   "materials": [
+    "kabuki-star_body",
+    "kabuki-star_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "kimono and sleeves",
+    "2": "lapels and hakama",
+    "3": "obi and back knot"
+   },
+   "portraits": {
+    "2x": "portraits/kabuki-star@2x.webp",
+    "3x": "portraits/kabuki-star@3x.webp"
+   }
+  },
+  "pearl-diver": {
+   "file": "pearl-diver.glb",
+   "tris": 14518,
+   "bytes": 160572,
+   "meshes": [
+    "pearl-diver_body",
+    "pearl-diver_face",
+    "pearl-diver_hat"
+   ],
+   "materials": [
+    "pearl-diver_body",
+    "pearl-diver_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "tunic",
+    "2": "shorts",
+    "3": "belt and side knot"
+   },
+   "portraits": {
+    "2x": "portraits/pearl-diver@2x.webp",
+    "3x": "portraits/pearl-diver@3x.webp"
+   }
+  },
+  "tanuki": {
+   "file": "tanuki.glb",
+   "tris": 11396,
+   "bytes": 142984,
+   "meshes": [
+    "tanuki_body",
+    "tanuki_crest",
+    "tanuki_face",
+    "tanuki_hat",
+    "tanuki_snout"
+   ],
+   "materials": [
+    "tanuki_body",
+    "tanuki_face"
+   ],
+   "textures": [
+    "image/webp"
+   ],
+   "dyes": {
+    "1": "vest",
+    "2": "vest trim",
+    "3": "belt and knot"
+   },
+   "portraits": {
+    "2x": "portraits/tanuki-trickster@2x.webp",
+    "3x": "portraits/tanuki-trickster@3x.webp"
+   }
+  }
+ },
+ "gear": {
+  "file": "gear.glb",
+  "bytes": 130068,
+  "parts": {
+   "back-banner": {
+    "bone": "socket_back",
+    "tris": 776
+   },
+   "back-parasol": {
+    "bone": "socket_back",
+    "tris": 1116
+   },
+   "back-quiver": {
+    "bone": "socket_back",
+    "tris": 1318
+   },
+   "head-headband": {
+    "bone": "Head",
+    "tris": 852
+   },
+   "head-hood": {
+    "bone": "Head",
+    "tris": 1076
+   },
+   "head-kabuto": {
+    "bone": "Head",
+    "tris": 1248
+   },
+   "head-sedge": {
+    "bone": "Head",
+    "tris": 472
+   },
+   "head-shrine": {
+    "bone": "Head",
+    "tris": 548
+   },
+   "mask-hyottoko": {
+    "bone": "Head",
+    "tris": 1120
+   },
+   "mask-kitsune": {
+    "bone": "Head",
+    "tris": 1304
+   },
+   "mask-kitsune-crown": {
+    "bone": "Head",
+    "tris": 96
+   },
+   "mask-noh": {
+    "bone": "Head",
+    "tris": 1064
+   },
+   "mask-oni": {
+    "bone": "Head",
+    "tris": 1064
+   },
+   "mask-oni-crown": {
+    "bone": "Head",
+    "tris": 352
+   }
+  },
+  "fit": {
+   "kunoichi": {
+    "back-banner": {
+     "t": [
+      0.0,
+      0.0,
+      -0.0191
+     ],
+     "s": 0.911
+    },
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.0,
+      0.0151
+     ],
+     "s": 0.911
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0,
+      0.0156
+     ],
+     "s": 0.911
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      0.0249,
+      -0.0207
+     ],
+     "s": [
+      0.897,
+      0.868,
+      0.84
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0349
+     ],
+     "s": [
+      0.879,
+      0.935,
+      0.792
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      0.0018,
+      0.0276
+     ],
+     "s": [
+      0.909,
+      0.925,
+      0.799
+     ]
+    },
+    "head-sedge": {
+     "t": [
+      0.0,
+      -0.0054,
+      0.0
+     ],
+     "s": 0.936
+    },
+    "head-shrine": {
+     "t": [
+      0.0,
+      -0.0045,
+      0.0
+     ],
+     "s": 0.936
+    },
+    "mask-hyottoko": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0277
+     ],
+     "s": 0.936
+    },
+    "mask-kitsune": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0261
+     ],
+     "s": 0.936
+    },
+    "mask-kitsune-crown": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0261
+     ],
+     "s": 0.936
+    },
+    "mask-noh": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0253
+     ],
+     "s": 0.936
+    },
+    "mask-oni": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0139
+     ],
+     "s": 0.936
+    },
+    "mask-oni-crown": {
+     "t": [
+      0.0,
+      -0.0008,
+      0.0139
+     ],
+     "s": 0.936
+    }
+   },
+   "shrine-keeper": {
+    "back-banner": {
+     "t": [
+      0.0,
+      0.0257,
+      -0.059
+     ],
+     "s": 0.935
+    },
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.1027,
+      -0.0842
+     ],
+     "s": 0.935
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0,
+      -0.0607
+     ],
+     "s": 0.935
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      -0.0143,
+      0.015
+     ],
+     "s": [
+      1.024,
+      1.045,
+      1.066
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      -0.0097,
+      0.043
+     ],
+     "s": [
+      0.961,
+      1.044,
+      0.892
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      -0.0044,
+      0.0508
+     ],
+     "s": [
+      1.002,
+      1.019,
+      0.963
+     ]
+    }
+   },
+   "sumo": {
+    "back-banner": {
+     "t": [
+      0.0,
+      0.0,
+      -0.0313
+     ],
+     "s": 1.0
+    },
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.0,
+      -0.0153
+     ],
+     "s": 1.398
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0858,
+      -0.0127
+     ],
+     "s": 1.398
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      0.0256,
+      -0.0334
+     ],
+     "s": [
+      0.816,
+      0.763,
+      0.713
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      -0.0016,
+      0.0168
+     ],
+     "s": [
+      0.765,
+      0.825,
+      0.66
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      -0.0003,
+      0.0065
+     ],
+     "s": [
+      0.828,
+      0.82,
+      0.653
+     ]
+    },
+    "head-sedge": {
+     "t": [
+      0.0,
+      -0.0065,
+      0.0
+     ],
+     "s": 0.828
+    },
+    "head-shrine": {
+     "t": [
+      0.0,
+      -0.0066,
+      0.0
+     ],
+     "s": 0.828
+    },
+    "mask-hyottoko": {
+     "t": [
+      0.0,
+      -0.0025,
+      0.0038
+     ],
+     "s": 0.828
+    },
+    "mask-kitsune": {
+     "t": [
+      0.0,
+      -0.0025,
+      0.0036
+     ],
+     "s": 0.828
+    },
+    "mask-kitsune-crown": {
+     "t": [
+      0.0,
+      -0.0025,
+      0.0036
+     ],
+     "s": 0.828
+    },
+    "mask-noh": {
+     "t": [
+      0.0,
+      -0.0025,
+      0.0038
+     ],
+     "s": 0.828
+    },
+    "mask-oni": {
+     "t": [
+      0.0,
+      -0.0025,
+      0.0042
+     ],
+     "s": 0.828
+    },
+    "mask-oni-crown": {
+     "t": [
+      0.0,
+      -0.0025,
+      0.0042
+     ],
+     "s": 0.828
+    }
+   },
+   "warrior-monk": {
+    "back-banner": {
+     "t": [
+      0.0,
+      0.072,
+      -0.0521
+     ],
+     "s": 1.0
+    },
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.0,
+      -0.008
+     ],
+     "s": 1.042
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0,
+      0.0121
+     ],
+     "s": 1.042
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      -0.0045,
+      -0.0471
+     ],
+     "s": [
+      0.926,
+      0.963,
+      1.003
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      -0.0279,
+      -0.0046
+     ],
+     "s": [
+      0.879,
+      1.079,
+      0.852
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      -0.0287,
+      0.0092
+     ],
+     "s": [
+      0.918,
+      1.084,
+      0.874
+     ]
+    },
+    "head-sedge": {
+     "t": [
+      0.0,
+      0.0349,
+      0.0
+     ],
+     "s": 0.952
+    },
+    "head-shrine": {
+     "t": [
+      0.0,
+      0.0135,
+      0.0
+     ],
+     "s": 0.952
+    },
+    "mask-hyottoko": {
+     "t": [
+      0.0,
+      -0.0006,
+      0.0357
+     ],
+     "s": 0.952
+    },
+    "mask-kitsune": {
+     "t": [
+      0.0,
+      -0.0006,
+      0.0323
+     ],
+     "s": 0.952
+    },
+    "mask-kitsune-crown": {
+     "t": [
+      0.0,
+      -0.0006,
+      0.0323
+     ],
+     "s": 0.952
+    },
+    "mask-noh": {
+     "t": [
+      0.0,
+      -0.0006,
+      0.0334
+     ],
+     "s": 0.952
+    },
+    "mask-oni": {
+     "t": [
+      0.0,
+      -0.0006,
+      0.0184
+     ],
+     "s": 0.952
+    },
+    "mask-oni-crown": {
+     "t": [
+      0.0,
+      -0.0006,
+      0.0184
+     ],
+     "s": 0.952
+    }
+   },
+   "kabuki-star": {
+    "back-banner": {
+     "t": [
+      0.0,
+      0.0,
+      -0.158
+     ],
+     "s": 0.988
+    },
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.0,
+      -0.1975
+     ],
+     "s": 0.988
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0,
+      -0.1594
+     ],
+     "s": 0.988
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      0.003,
+      -0.0033
+     ],
+     "s": [
+      0.997,
+      0.991,
+      0.985
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      -0.0021,
+      -0.0007
+     ],
+     "s": [
+      1.007,
+      1.009,
+      0.782
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      -0.0005,
+      -0.0005
+     ],
+     "s": [
+      0.997,
+      1.002,
+      0.793
+     ]
+    }
+   },
+   "pearl-diver": {
+    "back-banner": {
+     "t": [
+      0.0,
+      0.0265,
+      -0.1309
+     ],
+     "s": 0.905
+    },
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.0,
+      -0.0156
+     ],
+     "s": 0.905
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0,
+      -0.0083
+     ],
+     "s": 0.905
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      -0.0598,
+      -0.0194
+     ],
+     "s": [
+      1.162,
+      1.219,
+      1.28
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      -0.0574,
+      -0.0014
+     ],
+     "s": [
+      1.137,
+      1.328,
+      1.042
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      -0.0281,
+      0.0043
+     ],
+     "s": [
+      1.148,
+      1.137,
+      1.081
+     ]
+    },
+    "head-sedge": {
+     "t": [
+      0.0,
+      0.0273,
+      0.0
+     ],
+     "s": 1.0
+    }
+   },
+   "tanuki": {
+    "back-parasol": {
+     "t": [
+      0.0,
+      0.0,
+      0.013
+     ],
+     "s": 1.101
+    },
+    "back-quiver": {
+     "t": [
+      0.0,
+      0.0,
+      0.0325
+     ],
+     "s": 1.101
+    },
+    "head-headband": {
+     "t": [
+      0.0,
+      0.0774,
+      -0.0165
+     ],
+     "s": [
+      0.854,
+      0.816,
+      0.789
+     ]
+    },
+    "head-hood": {
+     "t": [
+      0.0,
+      0.026,
+      0.0267
+     ],
+     "s": [
+      0.987,
+      0.905,
+      0.755
+     ]
+    },
+    "head-kabuto": {
+     "t": [
+      0.0,
+      0.035,
+      0.023
+     ],
+     "s": [
+      0.908,
+      0.875,
+      0.741
+     ]
+    },
+    "head-sedge": {
+     "t": [
+      -0.0,
+      -0.0395,
+      -0.0
+     ],
+     "s": 1.006
+    },
+    "head-shrine": {
+     "t": [
+      -0.0,
+      -0.042,
+      -0.0
+     ],
+     "s": 1.006
+    },
+    "mask-oni": {
+     "t": [
+      -0.0,
+      0.0001,
+      -0.0151
+     ],
+     "s": 1.006
+    },
+    "mask-oni-crown": {
+     "t": [
+      -0.0,
+      0.0001,
+      -0.0151
+     ],
+     "s": 1.006
+    }
+   }
+  }
+ }
+}
