@@ -15,11 +15,6 @@ import type { RunController, Snapshot } from '../useRun';
 import { Header } from './Header';
 import './screens.css';
 
-/** "11 damage dealt × 10" reads as "11 damage dealt, 10 points each": no bare multiplier. */
-function plainPart(label: string): string {
-  return label.replace(/ × (\d+)$/, (_m, n: string) => `, ${n} points each`);
-}
-
 /** Counts up to the score so a gain is seen, not swapped in. */
 function useTicker(target: number, ms = 900): number {
   const [shown, setShown] = useState(0);
@@ -205,7 +200,7 @@ function ScoreParts({ score }: { score: Score | null }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {score.parts.map((p) => (
         <div key={p.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16 }}>
-          <span>{plainPart(p.label)}</span>
+          <span>{p.label}</span>
           <strong>+{formatScore(p.points)}</strong>
         </div>
       ))}

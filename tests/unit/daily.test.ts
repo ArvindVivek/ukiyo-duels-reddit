@@ -237,7 +237,7 @@ describe('scoring', () => {
   it('adds a win, health left and turns to spare', () => {
     const s = scoreRun({ won: true, turns: 7, hpLeft: 14, dealt: 30 });
     expect(s.total).toBe(1000 + 14 * 40 + 13 * 25);
-    expect(s.parts.map((p) => p.label)).toEqual(['Win', '14 health left × 40', '13 turns to spare × 25']);
+    expect(s.parts.map((p) => p.label)).toEqual(['Win', '14 health left, 40 points each', '13 turns to spare, 25 points each']);
   });
   it('scores a loss by damage dealt, always below any win', () => {
     expect(scoreRun({ won: false, turns: 20, hpLeft: 0, dealt: 22 }).total).toBe(220);
