@@ -1,6 +1,8 @@
 /* The pair draft (Draft.tsx). Phone portrait stacks: their hand, the six-round strip, this round's
-   pair, your hand. Wide puts the round list in a column on the left with full names, and lays each
-   option out card-left, words-right. Card sizes reset --w (index.css .cs-*) inside this screen. */
+   pair, your hand. Compact (Reddit's desktop pop-up) keeps one column at full width, with the two
+   hands side by side under the pair. Wide puts the round list in a column on the left with full
+   names. Compact and wide lay each option out card-left, words-right. Card sizes reset --w
+   (index.css .cs-*) inside this screen. */
 
 .screen.dr {
   gap: 6px;
@@ -139,7 +141,22 @@
   color: var(--hud-text);
   font: inherit;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 80ms ease,
+    filter 120ms ease;
+}
+.dr-round:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) {
+  .dr-round:hover {
+    filter: brightness(1.25);
+  }
+  .dr-opt[data-tappable]:not([data-state='lifted']):hover {
+    border-color: rgb(247 185 62 / 0.45);
+  }
 }
 .dr-round[data-who='you'] {
   border-color: #2c5596;
@@ -472,7 +489,121 @@
   }
 }
 
-/* ---- wide: desktop modal, landscape, full screen ---------------------------------------------- */
+/* ---- compact: Reddit's desktop pop-up (717x640), a tablet, a phone on its side ---------------- */
+/* One column that uses the full width: the round strip, then the pair with each option laid out
+   card-left and words-right, then both hands side by side (you left, the rival right). */
+.screen.dr[data-layout='compact'] {
+  max-width: 920px;
+}
+.dr[data-layout='compact'] .dr-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rounds rounds'
+    'main main'
+    'you rival';
+  gap: 6px 8px;
+}
+.dr[data-layout='compact'] .dr-rounds {
+  grid-area: rounds;
+  gap: 6px;
+}
+.dr[data-layout='compact'] .dr-main {
+  grid-area: main;
+  padding: 8px 12px 10px;
+}
+.dr[data-layout='compact'] .dr-hand[data-who='you'] {
+  grid-area: you;
+  border-color: #2c5596;
+}
+.dr[data-layout='compact'] .dr-hand[data-who='rival'] {
+  grid-area: rival;
+  border-color: #8a3434;
+}
+.dr[data-layout='compact'] .dr-round {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 44px;
+}
+.dr[data-layout='compact'] .dr-round-art {
+  width: 24px;
+  height: 24px;
+}
+/* Each hand: its name over its six slots. */
+.dr[data-layout='compact'] .dr-hand {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px 8px 6px;
+}
+.dr[data-layout='compact'] .dr-hand-label .portrait,
+.dr[data-layout='compact'] .dr-you-badge {
+  border-width: 2px;
+  box-shadow: none;
+}
+.dr[data-layout='compact'] .dr-you-badge {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+.dr[data-layout='compact'] .dr-hand-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+.dr[data-layout='compact'] .dr-hand[data-who='you'] .dr-hand-name {
+  color: var(--you-text);
+}
+.dr[data-layout='compact'] .dr-hand[data-who='rival'] .dr-hand-name {
+  color: var(--foe-text);
+}
+.dr[data-layout='compact'] .dr-tiles {
+  justify-content: center;
+  gap: 5px;
+}
+.dr[data-layout='compact'] .dr-hand .cs-tile {
+  --w: clamp(34px, min((50vw - 76px) / 6, 7dvh), 60px);
+}
+.dr[data-layout='compact'] .dr-pair {
+  gap: 10px;
+}
+.dr[data-layout='compact'] .dr-pair .cs-draft {
+  --w: clamp(84px, min(18.5vw, 22dvh), 160px);
+}
+.dr[data-layout='compact'] .dr-opt {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+}
+.dr[data-layout='compact'] .dr-opt-card {
+  flex: none;
+}
+.dr[data-layout='compact'] .dr-opt-info {
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+}
+.dr[data-layout='compact'] .dr-stats {
+  justify-content: flex-start;
+}
+.dr[data-layout='compact'] .dr-stat {
+  font-size: 14px;
+}
+.dr[data-layout='compact'] .dr-effect {
+  font-size: 15px;
+}
+.dr[data-layout='compact'] .dr-bonus {
+  font-size: 14px;
+}
+.dr[data-layout='compact'] .dr-cta {
+  justify-content: center;
+}
+.dr[data-layout='compact'] .dr-cta > * {
+  max-width: 520px;
+}
+
+/* ---- wide: a laptop, full screen ----------------------------------------------------------------- */
 .screen.dr[data-layout='wide'] {
   max-width: 1240px;
   padding: 14px 24px 18px;

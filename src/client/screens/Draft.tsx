@@ -157,7 +157,7 @@ export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap:
   const help = (
     <button type="button" className="chip-btn dr-help" onClick={onHelp} aria-label="How to play" title="How to play">
       <CircleHelp aria-hidden="true" className="dr-help-icon" />
-      {mode === 'wide' && <span>How to play</span>}
+      {mode !== 'phone' && <span>How to play</span>}
     </button>
   );
 
@@ -167,7 +167,7 @@ export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap:
       <div className="dr-body">
         <Rounds rows={rows} seen={seen} peek={peek} rival={day.rival.fighter} onPeek={(i) => setPeek(i === seen || stage !== 'idle' ? null : i)} />
         <div className="dr-board">
-          <HandRow who="rival" fighter={day.rival.fighter} ids={hands.rival} thinking={stage === 'think'} />
+          <HandRow who="rival" fighter={day.rival.fighter} ids={hands.rival} thinking={stage === 'think'} small={mode === 'compact'} />
           <section className="dr-main panel" aria-label="This round">
             <div className="dr-head">
               <h1 className="display dr-title">{title}</h1>
@@ -230,7 +230,7 @@ export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap:
               )}
             </div>
           </section>
-          <HandRow who="you" fighter={day.rival.fighter} ids={hands.you} thinking={false} />
+          <HandRow who="you" fighter={day.rival.fighter} ids={hands.you} thinking={false} small={mode === 'compact'} />
         </div>
       </div>
     </div>
@@ -357,12 +357,12 @@ function Rounds({ rows, seen, peek, rival, onPeek }: { rows: DraftRow[]; seen: n
   );
 }
 
-function HandRow({ who, fighter, ids, thinking }: { who: 'you' | 'rival'; fighter: string; ids: (CardId | null)[]; thinking: boolean }) {
+function HandRow({ who, fighter, ids, thinking, small }: { who: 'you' | 'rival'; fighter: string; ids: (CardId | null)[]; thinking: boolean; small: boolean }) {
   const name = fighterName(fighter);
   return (
     <div className="dr-hand" data-who={who} role="group" aria-label={who === 'you' ? 'Your hand' : 'Their hand'}>
       <span className="dr-hand-label" data-thinking={thinking ? '' : undefined}>
-        {who === 'rival' ? <Portrait fighter={fighter} size={34} /> : <span className="dr-you-badge">You</span>}
+        {who === 'rival' ? <Portrait fighter={fighter} size={small ? 26 : 34} /> : <span className="dr-you-badge">You</span>}
         <span className="dr-hand-name">{who === 'you' ? 'Your hand' : `The ${name}`}</span>
       </span>
       <span className="dr-tiles">
