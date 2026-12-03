@@ -5,6 +5,7 @@ import './index.css';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { DayState } from '../shared/api';
+import { RotateNotice } from './RotateNotice';
 import { Draft } from './screens/Draft';
 import { Duel } from './screens/Duel';
 import { Result } from './screens/Result';
@@ -54,6 +55,7 @@ function Game({ day, tutorialDone, markTutorialDone }: { day: DayState; tutorial
       {current === 'result' && <Result day={day} snap={snap} ctl={ctl} notice={show} onPractice={() => setScreen('draft')} />}
       {tutorial && <Tutorial rival={day.rival.fighter} onClose={closeTutorial} />}
       <Toast toast={toast} onDone={clearToast} />
+      <RotateNotice />
     </div>
   );
 }
