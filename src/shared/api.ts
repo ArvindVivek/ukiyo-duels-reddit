@@ -36,6 +36,8 @@ export type DayState = {
     username: string | null;
     streak: number;
     best: number;
+    /** The player finished or skipped the tutorial (always false logged out: the client uses localStorage). */
+    tutorialDone: boolean;
   };
   /** This user's ranked run so far on this day; null if not started (or logged out). */
   run: RunLog | null;
@@ -52,4 +54,6 @@ export type ShareRequest = { date: string };
 export type PickResponse = { ok: true; log: RunLog };
 export type TurnResponse = { ok: true; log: RunLog; rival: BattleAction; finish: Finish | null };
 export type ShareResponse = { ok: true; text: string };
+/** POST /api/tutorial-done, body `{}`. */
+export type OkResponse = { ok: true };
 export type ApiError = { ok: false; error: string; code: 'login' | 'bad' | 'conflict' | 'done' | 'server' };
