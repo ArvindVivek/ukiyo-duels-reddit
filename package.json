@@ -24,10 +24,14 @@
     "@devvit/start": "0.15.6",
     "@devvit/web": "0.15.6",
     "@hono/node-server": "2.1.6",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
     "devvit": "0.15.6",
     "hono": "4.13.17",
+    "postprocessing": "^6.39.5",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "^0.186.1"
   },
   "devDependencies": {
     "@devvit/test": "^0.15.6",
@@ -39,6 +43,7 @@
     "@types/node": "^24.13.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "6.3.0",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
