@@ -1,11 +1,22 @@
-// One player's daily run: six draft picks, then a duel against Today's Rival. Every step is a pure
-// function of the day's seed, the rival's hand and the player's own choices, so the server stores
-// only those choices (a few bytes) and both sides rebuild the same state by replaying them.
-import { applyDraftPick, createDraft, draftHands, isDraftDone, offerFor, type DraftState } from '../engine/draft';
+// One player's daily run: a six-round pair draft against Today's Rival, then the duel. Every step
+// is a pure function of the day's seed and the player's own choices (the rival's draft picks are
+// deterministic, see pairs.ts rivalChoice), so the server stores only those choices (a few bytes)
+// and both sides rebuild the same state by replaying them.
+import {
+  applyDraftPick,
+  DRAFT_ROUNDS,
+  draftHands,
+  giveTakeChooser,
+  isDraftDone,
+  offerFor,
+  type DraftState,
+} from '../engine/draft';
 import { tournamentKit } from '../engine/kit';
 import { chooseAction } from '../engine/policy';
 import { seededRng, turnRng } from '../engine/rng';
-import type { CardId } from '../engine/types';
+import type { CardId, Hand } from '../engine/types';
+import { HAND_CARD_SLOTS } from '../engine/types';
+import { dailyDraft, rivalChoice } from './pairs';
 import {
   isLegal,
   MAX_TURNS,
@@ -20,7 +31,20 @@ import { RIVAL_LOOKAHEAD, RIVAL_TEMPERATURE } from './tuning';
 export const YOU = 'you';
 export const RIVAL = 'rival';
 
+/** `picks`: your own draft choices only (rounds 1, 3 and 5), each 0 or 1. */
 export type RunLog = { picks: number[]; actions: BattleAction[] };
+
+/** How many draft rounds you choose in (the rival chooses the other half). */
+export const YOUR_PICKS = DRAFT_ROUNDS / 2;
+
+/** One draft round, open from the start. `taken` is the index the chooser kept (null until played). */
+export type DraftRow = {
+  round: number;
+  chooser: 'you' | 'rival';
+  kind: 'card' | 'ability';
+  pair: [CardId, CardId];
+  taken: 0 | 1 | null;
+};
 
 export type RunResult = { won: boolean; turns: number; hpLeft: number; dealt: number };
 
@@ -33,7 +57,6 @@ export type Run = {
   policy: RivalPolicy;
   /** Seeds the dice and the rival's choices; the daily run uses `<seed>:fight`, practice a random one. */
   fightSeed: string;
-  rivalHand: CardId[];
   draft: DraftState;
   you: FighterState | null;
   rival: FighterState | null;
@@ -55,18 +78,12 @@ export function dailyFightSeed(seed: string): string {
   return `${seed}:fight`;
 }
 
-export function startRun(
-  seed: string,
-  rivalHand: CardId[],
-  fightSeed = dailyFightSeed(seed),
-  policy: RivalPolicy = RIVAL_POLICY,
-): Run {
+export function startRun(seed: string, fightSeed = dailyFightSeed(seed), policy: RivalPolicy = RIVAL_POLICY): Run {
   return {
     seed,
     policy,
     fightSeed,
-    rivalHand: [...rivalHand],
-    draft: createDraft('pick3', seed),
+    draft: dailyDraft(seed),
     you: null,
     rival: null,
     turn: 1,
@@ -76,26 +93,51 @@ export function startRun(
   };
 }
 
-/** The three cards on offer this round (empty once the draft is done). */
-export function currentOffer(run: Run): CardId[] {
+/** The pair you choose from now (empty once the draft is done). You always choose next: the rival's picks apply at once. */
+export function currentPair(run: Run): CardId[] {
   return offerFor(run.draft, 'a');
 }
 
-/** The player's picks so far, in hand order. */
-export function pickedHand(run: Run): CardId[] {
-  return draftHands(run.draft).a.flatMap((c) => (c ? [c.id] : []));
+/** All six rounds, open from the start, with what each chooser kept so far. */
+export function draftRows(run: Run): DraftRow[] {
+  return Array.from({ length: DRAFT_ROUNDS }, (_, i) => {
+    const round = i + 1;
+    const seat = giveTakeChooser(round);
+    const [x, y] = run.draft.offers.a[i];
+    const p = run.draft.picks[seat][i];
+    return {
+      round,
+      chooser: seat === 'a' ? 'you' : 'rival',
+      kind: round > HAND_CARD_SLOTS ? 'ability' : 'card',
+      pair: [x, y],
+      taken: p === 0 || p === 1 ? p : null,
+    };
+  });
 }
 
-/** Seat b never drafts here: its picks are filled with 0 so the engine's rounds advance. */
+const ids = (hand: Hand): CardId[] => hand.flatMap((c) => (c ? [c.id] : []));
+
+/** Your cards so far, in hand order (slots 0-3 cards, 4-5 abilities once full). */
+export function pickedHand(run: Run): CardId[] {
+  return ids(draftHands(run.draft).a);
+}
+
+/** The rival's cards so far, in hand order. */
+export function rivalHand(run: Run): CardId[] {
+  return ids(draftHands(run.draft).b);
+}
+
+/** Applies your pick, then the rival's next pick (if the draft has one left). */
 export function pickCard(run: Run, choice: number): string | null {
   if (isDraftDone(run.draft)) return 'the draft is over';
   const mine = applyDraftPick(run.draft, 'a', choice);
   if (mine.error) return mine.error;
-  run.draft = applyDraftPick(mine.draft, 'b', 0).draft;
+  run.draft = mine.draft;
   run.log.picks.push(choice);
+  if (!isDraftDone(run.draft)) run.draft = applyDraftPick(run.draft, 'b', rivalChoice(run.draft)).draft;
   if (isDraftDone(run.draft)) {
     run.you = newFighter(YOU, 'You', tournamentKit(pickedHand(run)));
-    run.rival = newFighter(RIVAL, 'Rival', tournamentKit(run.rivalHand));
+    run.rival = newFighter(RIVAL, 'Rival', tournamentKit(rivalHand(run)));
   }
   return null;
 }
@@ -131,13 +173,8 @@ export function playTurn(run: Run, action: BattleAction): ActResult {
 }
 
 /** Rebuilds a run from its log; `error` names the first step that did not apply. */
-export function replayRun(
-  seed: string,
-  rivalHand: CardId[],
-  log: RunLog,
-  fightSeed = dailyFightSeed(seed),
-): { run: Run; error?: string } {
-  const run = startRun(seed, rivalHand, fightSeed);
+export function replayRun(seed: string, log: RunLog, fightSeed = dailyFightSeed(seed)): { run: Run; error?: string } {
+  const run = startRun(seed, fightSeed);
   for (const choice of log.picks) {
     const error = pickCard(run, choice);
     if (error) return { run, error };
@@ -163,8 +200,8 @@ export function isRunLog(raw: unknown): raw is RunLog {
   const { picks, actions } = raw as { picks?: unknown; actions?: unknown };
   return (
     Array.isArray(picks) &&
-    picks.length <= 6 &&
-    picks.every((p) => Number.isInteger(p)) &&
+    picks.length <= YOUR_PICKS &&
+    picks.every((p) => p === 0 || p === 1) &&
     Array.isArray(actions) &&
     actions.length <= MAX_TURNS &&
     actions.every(isAction)

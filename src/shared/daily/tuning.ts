@@ -5,7 +5,7 @@
 /**
  * How loosely Today's Rival plays (engine policy `chooseAction` temperature: the size of the noise
  * added to each move's score). The source's bots run from 6 (loose) to 1.5 (sharp). Set from the sim
- * so a typical player wins about half the time against both rival kinds: see docs/BALANCE.md.
+ * so a typical player wins a little over half the time after the pair draft: see docs/BALANCE.md.
  */
 export const RIVAL_TEMPERATURE = 2.5;
 
@@ -37,8 +37,8 @@ export const SCORE = {
 } as const;
 
 /**
- * A rival must leave a typical player inside this win-rate band: a house rival outside it rerolls
- * the day's seed; a community hand outside it is passed over for the next-best winning hand.
+ * A day's draft must leave a typical player inside this win-rate band against the rival; a day
+ * outside it rerolls its seed (new pairs, new dice) in the committed table, src/shared/daily/rerolls.ts.
  */
 export const FAIR_BAND = { min: 0.25, max: 0.85 } as const;
 
@@ -47,9 +47,6 @@ export const FAIR_BAND = { min: 0.25, max: 0.85 } as const;
  * standard error at 50%) while the whole check stays near 20 ms on the server, once a day.
  */
 export const FAIR_SAMPLE = 40;
-
-/** How many of yesterday's top winning hands the rollover tries before it falls back to the house hand. */
-export const COMMUNITY_CANDIDATES = 5;
 
 /** How many rerolls a day may try before it keeps its last seed (never reached in the sim). */
 export const MAX_REROLLS = 6;
