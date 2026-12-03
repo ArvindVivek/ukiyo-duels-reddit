@@ -1,28 +1,77 @@
-// The duel. Each turn: tap a move to read it (it lifts), then Play. Both picks flip face up and the
-// turn plays out beat by beat from the engine's own plan (playback.ts): captions in plain words,
-// numbers that float off whoever they hit, and health bars that move with each beat.
-import { useEffect, useMemo, useState } from 'react';
+// The duel. The 3D stage fills the screen behind a HUD in three bands that never overlap: the
+// rival on top (health and their six cards), the stage window in the middle (the played cards,
+// floating numbers and big titles), and you at the bottom (a caption band, your cards, the four
+// moves, and Play). Each turn is the stage director's cue plan on one clock (stage/clock.ts): the
+// 3D fighters and this HUD both read it, so a number pops as the blow lands. Every turn has Skip.
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { FastForward, Play } from 'lucide-react';
 import type { DayState } from '../../shared/api';
-import type { ShownPick } from '../../shared/engine/timeline';
 import { fighterName } from '../../shared/daily/rival';
 import { pickedHand, RIVAL, YOU } from '../../shared/daily/run';
-import { Card } from '../card/Card';
-import { cardFace, facePlayable, MOVES, moveFace, type CardFace, type CardState, type MoveKind } from '../card/cardModel';
-import { pickName, playbackSteps, type Step } from '../playback';
+import type { BattleAction } from '../../shared/engine/turns';
+import { Card, CardBack } from '../card/Card';
+import { cardFace, facePlayable, kindOf, MOVES, moveFace, type CardFace, type CardState } from '../card/cardModel';
+import { Glyph } from '../card/Glyph';
 import { handCard, handFaces } from '../faces';
+import { useLayout } from '../layout';
 import { HpBar, Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
-import { Header } from './Header';
+import { createPlayback } from '../stage/clock';
+import type { Playback, Quality, Side, StageWindow } from '../stage/contracts';
+import { planIntro } from '../stage/director';
+import { arenaFor, stageFighters, statusesFor, TURN_BUDGET_MS, turnPlayback } from '../stage/duelShow';
+import { createHudStore, EMPTY_PLAY, NUMBER_MS, REVEAL_HOLD_MS, TITLE_TEXT, type HudPlay, type ShownDie, type ShownNumber } from '../stage/hudPlay';
+import { hasWebGL } from '../stage/webgl';
 
-type Playing = { steps: Step[]; at: number; settled: Promise<void> };
+const BattleStage = lazy(() => import('../stage/BattleStage'));
 
-/** A tappable duel choice with its name under it, so every tile says what it is. */
-function Choice({ face, size, state, onTap }: { face: CardFace; size: 'move' | 'hand'; state: CardState; onTap: () => void }) {
+/** The clock's real time, read only in handlers and callbacks. */
+const now = () => performance.now();
+
+/** How long the knockout's last frame holds before the result screen, unless skipped. */
+const END_HOLD_MS = 900;
+/** Below this frame rate the stage steps its quality down a notch (checked once a second). */
+const SLOW_FPS = 20;
+/** How far past its budget a turn may run (a slow device) before it lands as if skipped. */
+const LATE_GRACE_MS = 1500;
+
+type Showing = {
+  playback: Playback;
+  /** The intro before turn 1 plays while you pick; a turn locks the hand until it ends. */
+  intro: boolean;
+  settled: Promise<void>;
+  before: Record<string, number>;
+  /** Where your played card flew from (its rect in the hand), for the fly-in. */
+  from: DOMRect | null;
+  /** Where the rival's card flew from: its tile for a played card, the tile row for a move. */
+  rivalFrom: DOMRect | null;
+};
+
+const NO_SUB = () => () => {};
+const NO_PLAY = (): HudPlay => EMPTY_PLAY;
+
+function useHud(playback: Playback | null): HudPlay {
+  const store = useMemo(() => (playback ? createHudStore(playback) : null), [playback]);
+  return useSyncExternalStore(store?.subscribe ?? NO_SUB, store?.get ?? NO_PLAY, NO_PLAY);
+}
+
+function useReducedMotion(): boolean {
+  const [reduced] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return reduced;
+}
+
+/** High quality (up to 2x pixel ratio) on a roomy device, medium on a small or weak one. */
+function pickQuality(): Quality {
+  const cores = navigator.hardwareConcurrency ?? 4;
+  return cores >= 6 ? 'high' : 'medium';
+}
+
+/** A hand card with its whole name under it (wrapping, never cut off). */
+function Choice({ face, state, onTap }: { face: CardFace; state: CardState; onTap: () => void }) {
   const off = state === 'resting' || state === 'disabled';
   return (
-    <div className={`choice cs-${size}`} data-off={off ? '' : undefined}>
-      <Card face={face} size="hand" className={size === 'move' ? 'cs-move' : undefined} state={state} onTap={onTap} />
+    <div className="choice cs-hand" data-face={face.key} data-off={off ? '' : undefined}>
+      <Card face={face} size="hand" state={state} onTap={onTap} />
       <span className="choice-name" aria-hidden="true">
         {face.name}
       </span>
@@ -30,42 +79,203 @@ function Choice({ face, size, state, onTap }: { face: CardFace; size: 'move' | '
   );
 }
 
+/** One of the four always-there moves: a compact button in its kind's color. */
+function MoveChip({ face, state, onTap }: { face: CardFace; state: CardState; onTap: () => void }) {
+  return (
+    <button
+      type="button"
+      className="move-chip"
+      data-face={face.key}
+      data-kind={kindOf(face.glyph)}
+      data-state={state}
+      aria-pressed={state === 'lifted'}
+      aria-label={`${face.name}. ${face.preview}`}
+      onClick={onTap}
+    >
+      <span className="move-chip-top">
+        <Glyph kind={face.glyph} className="move-chip-glyph" />
+        {face.value !== null && <span className="move-chip-num">{face.value}</span>}
+      </span>
+      <span className="move-chip-name">{face.spent ? 'Used' : face.name}</span>
+    </button>
+  );
+}
+
+function FloatNum({ n }: { n: ShownNumber }) {
+  const dx = ((n.id * 37) % 70) - 35;
+  const text = n.tone === 'heal' ? `+${n.value}` : n.tone === 'block' ? `${n.value}` : `-${n.value}`;
+  return (
+    <span className="dn" data-tone={n.tone} style={{ left: `calc(50% + ${dx}px)`, '--dn-ms': `${NUMBER_MS}ms` } as CSSProperties}>
+      {text}
+      {n.tone === 'block' && <small> blocked</small>}
+      {n.tone === 'crit' && <small> crit</small>}
+      {n.tag === 'twin' && <small> twin</small>}
+    </span>
+  );
+}
+
+/** Numbers expire on their own clock: kept in state by id, dropped when their float ends. */
+function Numbers({ list, side }: { list: ShownNumber[]; side: Side }) {
+  const [gone, setGone] = useState<ReadonlySet<number>>(new Set());
+  const live = list.filter((n) => n.side === side && !gone.has(n.id));
+  useEffect(() => {
+    if (live.length === 0) return;
+    const t = window.setTimeout(() => setGone((g) => new Set([...g, ...live.map((n) => n.id)])), NUMBER_MS);
+    return () => window.clearTimeout(t);
+  }, [live]);
+  return (
+    <div className="dn-lane" data-side={side} aria-hidden="true">
+      {live.map((n) => (
+        <FloatNum key={n.id} n={n} />
+      ))}
+    </div>
+  );
+}
+
+const PIPS: Record<number, [number, number][]> = {
+  1: [[20, 20]],
+  2: [[12, 12], [28, 28]],
+  3: [[11, 11], [20, 20], [29, 29]],
+  4: [[12, 12], [28, 12], [12, 28], [28, 28]],
+  5: [[11, 11], [29, 11], [20, 20], [11, 29], [29, 29]],
+  6: [[12, 10], [28, 10], [12, 20], [28, 20], [12, 30], [28, 30]],
+};
+
+function DieChip({ die }: { die: ShownDie }) {
+  const tone = die.read?.tone ?? 'plain';
+  return (
+    <span className="die-chip pop-in" data-tone={tone}>
+      <svg viewBox="0 0 40 40" className="die-face" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="8" fill="#fff6e0" stroke="#15100d" strokeWidth="3" />
+        {(PIPS[die.face] ?? []).map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="3.6" fill={die.face === 1 ? '#e5484d' : '#15100d'} />
+        ))}
+      </svg>
+      {die.read && (
+        <span>
+          {die.read.word}
+          {die.read.amount !== null && ` ${die.read.amount > 0 ? '+' : ''}${die.read.amount}`}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot; ctl: RunController; onOver: () => void }) {
+  const layout = useLayout();
+  const reduced = useReducedMotion();
+  const [webgl] = useState(hasWebGL);
+  const [quality, setQuality] = useState(pickQuality);
   const { run } = snap;
   const you = run.you;
   const rival = run.rival;
-  const rivalName = `the ${fighterName(day.rival.fighter)}`;
+  const rivalName = fighterName(day.rival.fighter);
   const mine = pickedHand(run);
+  const rivalHand = run.rivalHand;
+  const fighters = useMemo(() => stageFighters(day.rival.fighter, `The ${rivalName}`), [day.rival.fighter, rivalName]);
+  const arena = useMemo(() => arenaFor(day.date), [day.date]);
+
   const [lifted, setLifted] = useState<string | null>(null);
-  const [playing, setPlaying] = useState<Playing | null>(null);
+  const [showing, setShowing] = useState<Showing | null>(null);
+  const [clear, setClear] = useState<StageWindow | undefined>(undefined);
+  // Marks the clock has passed, read each frame: the reveal tucking aside, the letterbox, a title's end.
+  const [marks, setMarks] = useState({ tucked: false, cinema: false, titleOn: false });
+  const hud = useHud(showing?.playback ?? null);
+  const hudRef = useRef(hud);
+  useLayoutEffect(() => {
+    hudRef.current = hud;
+  });
+  const turnOn = !!showing && !showing.intro;
 
-  // Steps advance on their own beat; the last one hands over to the result screen if the duel ended.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const midRef = useRef<HTMLDivElement>(null);
+  const tilesRef = useRef<HTMLDivElement>(null);
+  const skipped = useRef(false);
+
+  // The stage window: the middle band, as fractions of the stage's height, so the camera's wide
+  // shot fits both fighters between the HUD bands instead of behind them.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const mid = midRef.current;
+    if (!root || !mid) return;
+    const measure = () => {
+      const r = root.getBoundingClientRect();
+      const m = mid.getBoundingClientRect();
+      if (r.height <= 0) return;
+      const top = Math.round(((m.top - r.top) / r.height) * 1000) / 1000;
+      const bottom = Math.round(((m.bottom - r.top) / r.height) * 1000) / 1000;
+      setClear((c) => (c && c.top === top && c.bottom === bottom ? c : { top, bottom }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    ro.observe(mid);
+    return () => ro.disconnect();
+  }, [layout.mode]);
+
+
+  // The page owns the frame loop: tick the clock, and read the marks the HUD changes on.
   useEffect(() => {
-    if (!playing) return;
-    if (playing.at >= playing.steps.length) {
-      let live = true;
-      void playing.settled.then(() => {
-        if (!live) return;
-        setPlaying(null);
-        if (run.result) onOver();
-      });
-      return () => {
-        live = false;
+    if (!showing) return;
+    const pb = showing.playback;
+    let raf = 0;
+    let frames = 0;
+    let since = performance.now();
+    const frame = () => {
+      const t0 = performance.now();
+      pb.tick(t0);
+      // A device that cannot keep up draws the stage cheaper (smaller canvas, no bloom).
+      frames++;
+      if (t0 - since >= 1000) {
+        if ((frames * 1000) / (t0 - since) < SLOW_FPS) setQuality((q) => (q === 'high' ? 'medium' : 'low'));
+        frames = 0;
+        since = t0;
+      }
+      const t = pb.time();
+      const s = hudRef.current;
+      const next = {
+        tucked: s.revealAt !== null && t >= s.revealAt + REVEAL_HOLD_MS,
+        cinema: !showing.intro && t < s.cinemaUntil,
+        titleOn: !!s.title && t < s.title.until,
       };
-    }
-    const t = window.setTimeout(() => setPlaying((p) => (p ? { ...p, at: p.at + 1 } : p)), playing.steps[playing.at].ms);
-    return () => window.clearTimeout(t);
-  }, [playing, run, onOver]);
+      setMarks((m) => (m.tucked === next.tucked && m.cinema === next.cinema && m.titleOn === next.titleOn ? m : next));
+      if (!pb.done()) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    // The clock only moves on frames (at most 100 ms each), so a device drawing a frame a second
+    // would stretch a turn for ever. Past its budget and a grace, the turn lands as if skipped.
+    const budget = Math.min(pb.plan.totalMs, showing.intro ? pb.plan.totalMs : TURN_BUDGET_MS);
+    const watchdog = window.setTimeout(() => pb.skip(), budget + LATE_GRACE_MS);
+    let live = true;
+    const off = pb.onDone(() => {
+      void showing.settled.then(() => {
+        if (!live) return;
+        const wait = !showing.intro && run.result && !skipped.current ? END_HOLD_MS : 0;
+        window.setTimeout(() => {
+          if (!live) return;
+          setShowing((cur) => (cur === showing ? null : cur));
+          setMarks({ tucked: false, cinema: false, titleOn: false });
+        }, wait);
+      });
+    });
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+      window.clearTimeout(watchdog);
+      off();
+    };
+  }, [showing, run.result]);
 
-  const step = playing ? playing.steps[Math.min(playing.at, playing.steps.length - 1)] : null;
-  const shownHp = step ? step.hp : { [YOU]: you?.hp ?? 0, [RIVAL]: rival?.hp ?? 0 };
-  const caption = useMemo(() => {
-    if (!playing) return null;
-    for (let i = Math.min(playing.at, playing.steps.length - 1); i >= 0; i--) if (playing.steps[i].caption) return playing.steps[i].caption;
-    return null;
-  }, [playing]);
-  const title = playing ? playing.steps.slice(0, playing.at + 1).find((s) => s.title)?.title ?? null : null;
-  const picks = playing ? playing.steps.find((s) => s.picks)?.picks ?? null : null;
+  // The duel is over once the last turn has played out and the server has the run.
+  useEffect(() => {
+    if (!showing && run.result) onOver();
+  }, [showing, run.result, onOver]);
+
+  // The intro before turn 1, once the stage chunk is in: the crane down and "Begin!". Input stays open.
+  const fresh = run.turn === 1 && run.outcomes.length === 0;
+  const onStageReady = useCallback(() => {
+    if (fresh) setShowing((s) => s ?? { playback: createPlayback(planIntro({ reducedMotion: reduced }), now()), intro: true, settled: Promise.resolve(), before: {}, from: null, rivalFrom: null });
+  }, [fresh, reduced]);
 
   if (!you || !rival) return null;
 
@@ -74,169 +284,259 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const all = [...moves, ...hand];
   const sel = all.find((f) => f.key === lifted) ?? null;
   const ready = (f: CardFace) => facePlayable(f, you);
-  const canPlay = !playing && !snap.busy && !!sel && ready(sel);
+  const canPlay = !turnOn && !snap.busy && !run.result && !!sel && ready(sel);
 
   function play() {
     if (!sel?.action || !canPlay || !you || !rival) return;
+    const from = rootRef.current?.querySelector(`[data-face="${sel.key}"]`)?.getBoundingClientRect() ?? null;
     const r = ctl.play(sel.action);
     if (!r) return;
+    skipped.current = false;
     setLifted(null);
-    const steps = playbackSteps(r.played.outcome, r.played.before, { you: 'you', rival: rivalName }, { you, rival });
-    setPlaying({ steps, at: 0, settled: r.settled });
+    const rivalAct = r.played.outcome.events.find((e) => e.kind === 'played' && e.by === RIVAL);
+    const rivalSlot = rivalAct?.kind === 'played' ? rivalAct.slot : undefined;
+    const tiles = tilesRef.current;
+    const rivalFrom = (rivalSlot !== undefined ? tiles?.querySelector(`[data-slot="${rivalSlot}"]`) : tiles)?.getBoundingClientRect() ?? null;
+    setShowing({
+      playback: turnPlayback(run, rivalHand, r.played.outcome, r.played.before, reduced, now()),
+      intro: false,
+      settled: r.settled,
+      before: r.played.before,
+      from,
+      rivalFrom,
+    });
   }
 
   function skip() {
-    setPlaying((p) => (p ? { ...p, at: p.steps.length } : p));
+    skipped.current = true;
+    showing?.playback.skip();
   }
 
   const tap = (f: CardFace) => {
-    if (playing) return;
+    if (turnOn) return;
     if (lifted === f.key && ready(f)) play();
     else setLifted(f.key);
   };
-  const stateOf = (f: CardFace) => (f.key === lifted ? 'lifted' : f.rest > 0 ? 'resting' : ready(f) ? 'ready' : 'disabled');
+  const stateOf = (f: CardFace): CardState => (f.key === lifted ? 'lifted' : f.rest > 0 ? 'resting' : ready(f) ? 'ready' : 'disabled');
 
-  const pickFace = (p: ShownPick): CardFace => {
-    if (p.action === 'card' && p.slot !== undefined) {
-      const ids = p.by === YOU ? mine : run.rivalHand;
-      return cardFace(handCard(ids[p.slot]), p.slot);
-    }
-    return moveFace(p.action as MoveKind);
+  const hpOf = (side: Side) => {
+    const id = side === 'near' ? YOU : RIVAL;
+    if (turnOn) return hud.hp[side] ?? showing.before[id] ?? 0;
+    return (side === 'near' ? you.hp : rival.hp) ?? 0;
   };
-  const floatsFor = (side: string) =>
-    step?.floats
-      .filter((x) => x.side === side)
-      .map((x, i) => (
-        <span key={`${playing?.at}-${i}`} className="float" data-tone={x.tone} style={{ marginTop: i * 26 }}>
-          {x.text}
-        </span>
-      ));
-  const hitOn = (side: string) => !!step?.floats.some((x) => x.side === side && x.tone === 'hit');
+
+  const faceOf = (side: Side, action: BattleAction): CardFace => {
+    if (action.kind === 'card' && action.slot !== undefined) {
+      const ids = side === 'near' ? mine : rivalHand;
+      return cardFace(handCard(ids[action.slot]), action.slot);
+    }
+    return moveFace(action.kind as (typeof MOVES)[number]);
+  };
+
+  const turnNo = turnOn ? run.turn - 1 : run.turn;
+  const caption = turnOn ? hud.caption : null;
+  const title = hud.title && marks.titleOn ? hud.title : null;
+  const wide = layout.mode === 'wide';
 
   return (
-    <div className="screen">
-      <Header day={day} mode={snap.mode} />
-
-      {/* The rival */}
-      <div className="panel" style={{ position: 'relative', padding: 8, display: 'flex', gap: 10, alignItems: 'center' }}>
-        {floatsFor(RIVAL)}
-        <span key={`r-${playing?.at ?? 'idle'}`} className={hitOn(RIVAL) ? 'shake' : ''} style={{ display: 'inline-flex' }}>
-          <Portrait fighter={day.rival.fighter} size={52} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span className="display" style={{ fontSize: 19 }}>
-              The {fighterName(day.rival.fighter)}
-            </span>
-            <span className="dim" style={{ fontSize: 13 }}>
-              Turn {playing ? run.turn - 1 : run.turn}
-            </span>
-          </div>
-          <HpBar hp={shownHp[RIVAL] ?? 0} max={rival.maxHp} label="Rival health" />
-          <div style={{ display: 'flex', gap: 4 }} aria-label="Rival's hand">
-            {handFaces(run.rivalHand, rival).map((f) => (
-              <Card key={f.key} face={f} size="tile" state={f.rest > 0 ? 'resting' : 'ready'} />
-            ))}
-          </div>
-        </div>
+    <div ref={rootRef} className="screen duel" data-layout={layout.mode} data-cinema={marks.cinema ? '' : undefined} data-playing={turnOn ? '' : undefined}>
+      {/* The stage, full bleed behind every band. */}
+      <div className="duel-stage" data-stage={webgl ? '3d' : '2d'}>
+        {webgl ? (
+          <Suspense fallback={<div className="duel-sky" />}>
+            <StageMount onReady={onStageReady} />
+            <BattleStage
+              arena={arena}
+              fighters={fighters}
+              playback={showing?.playback ?? null}
+              pose={run.result ? { near: run.result.won ? 'victory' : 'defeat', far: run.result.won ? 'defeat' : 'victory' } : { near: turnOn ? 'idle' : 'ready', far: 'ready' }}
+              quality={quality}
+              reducedMotion={reduced}
+              clear={clear}
+              statuses={turnOn ? undefined : statusesFor(run)}
+            />
+          </Suspense>
+        ) : (
+          <div className="duel-sky" data-testid="stage-2d" />
+        )}
       </div>
 
-      {/* The stage */}
-      <div className="grow center" style={{ gap: 8, position: 'relative' }}>
-        {picks ? (
-          <div style={{ display: 'flex', gap: 22, alignItems: 'center' }}>
-            {[YOU, RIVAL].map((side) => {
-              const p = picks.find((x) => x.by === side);
-              const mine = side === YOU;
-              return (
-                <div key={side} className={`center ${mine ? 'flip-in' : 'flip-in-late'}`} style={{ gap: 4 }}>
-                  <span className="eyebrow" style={{ color: mine ? '#8fbaff' : '#ff8a8d', fontSize: 15 }}>
-                    {mine ? 'You' : `The ${fighterName(day.rival.fighter)}`}
-                  </span>
-                  {p ? (
-                    <Card face={pickFace(p)} size="reveal" className={mine ? undefined : 'rival-pick'} />
-                  ) : (
-                    <span className="uc-empty cs-reveal" style={{ width: 'var(--w)', height: 'calc(var(--w)*1.41)' }} />
-                  )}
-                  <span className="display" style={{ fontSize: 15, color: mine ? 'var(--hud-text)' : '#ffb1b3' }}>
-                    {p ? pickName(p, mine ? you : rival) : ''}
-                  </span>
-                </div>
-              );
-            })}
+      {/* The rival, and you, on top. */}
+      <header className="duel-top" aria-label="Health">
+        <div className="duel-bars">
+          <div className="duel-side" data-side="you">
+            <Portrait fighter={fighters.near.wanderer} size={wide ? 44 : 36} side="you" />
+            <div className="duel-side-text">
+              <span className="duel-who" style={{ color: '#8fbaff' }}>
+                You
+              </span>
+              <HpBar hp={hpOf('near')} max={you.maxHp} label="Your health" />
+            </div>
           </div>
-        ) : (
-          <div className="center" style={{ gap: 6 }}>
-            <span className="display" style={{ fontSize: 40, color: 'var(--hud-dim)' }}>
-              Turn {run.turn}
+          <div className="duel-turn" aria-label={`Turn ${turnNo}`}>
+            <span className="duel-turn-word">Turn</span>
+            <span className="duel-turn-num">{turnNo}</span>
+            {snap.mode !== 'ranked' && (
+              <span className="duel-turn-word" title={snap.mode === 'practice' ? 'Practice, not scored' : 'Guest, not saved'}>
+                {snap.mode === 'practice' ? 'Practice' : 'Guest'}
+              </span>
+            )}
+          </div>
+          <div className="duel-side" data-side="rival">
+            <div className="duel-side-text">
+              <span className="duel-who" style={{ color: '#ff9a9c' }}>
+                The {rivalName}
+              </span>
+              <HpBar hp={hpOf('far')} max={rival.maxHp} label="Rival health" />
+            </div>
+            <span key={`rh-${hud.hits.far}`} className={hud.hits.far > 0 ? 'shake' : undefined} style={{ display: 'inline-flex' }}>
+              <Portrait fighter={day.rival.fighter} size={wide ? 44 : 36} />
             </span>
-            <p className="hint" style={{ maxWidth: 320, fontSize: 15, margin: 0 }}>
-              {run.turn === 1 ? 'Pick a move below. The rival picks at the same time, then both flip.' : 'Your move.'}
-            </p>
+          </div>
+        </div>
+        <div ref={tilesRef} className="duel-tiles" aria-label="Rival's cards" role="group">
+          {handFaces(rivalHand, rival).map((f) => (
+            <span key={f.key} data-slot={f.key} className="duel-tile">
+              <Card face={f} size="tile" state={f.rest > 0 ? 'resting' : 'ready'} />
+            </span>
+          ))}
+        </div>
+      </header>
+
+      {/* The stage window: the played cards, numbers, dice and titles live only in here. */}
+      <div ref={midRef} className="duel-mid">
+        {!webgl && (
+          <div className="duel-2d" aria-hidden="true">
+            <span key={`f-${hud.hits.far}`} className={`duel-2d-far${hud.hits.far > 0 ? ' shake' : ''}`}>
+              <Portrait fighter={day.rival.fighter} size={wide ? 120 : 88} />
+            </span>
+            <span key={`n-${hud.hits.near}`} className={`duel-2d-near${hud.hits.near > 0 ? ' shake' : ''}`}>
+              <Portrait fighter={fighters.near.wanderer} size={wide ? 120 : 88} side="you" />
+            </span>
+          </div>
+        )}
+        {turnOn && (
+          <div className="reveals" data-tucked={marks.tucked ? '' : undefined}>
+            <Reveal side="near" label="You" face={hud.revealed.near ? faceOf('near', hud.revealed.near) : null} from={showing.from} />
+            <Reveal side="far" label={`The ${rivalName}`} face={hud.revealed.far ? faceOf('far', hud.revealed.far) : null} from={showing.rivalFrom} />
+          </div>
+        )}
+        <Numbers list={hud.numbers} side="far" />
+        <Numbers list={hud.numbers} side="near" />
+        {turnOn && hud.dice.length > 0 && (
+          <div className="dice-row" aria-live="polite">
+            {hud.dice.slice(-2).map((d) => (
+              <span key={d.id} className="dice-who" data-side={d.side}>
+                <span className="dice-label">{d.side === 'near' ? 'You' : 'Them'}</span>
+                <DieChip die={d} />
+              </span>
+            ))}
           </div>
         )}
         {title && (
-          <div className="display pop-in gold" style={{ fontSize: 40 }}>
-            {title}
+          <div key={title.id} className="duel-title pop-in" data-tone={TITLE_TEXT[title.title].tone}>
+            <span>{TITLE_TEXT[title.title].text}</span>
+            {TITLE_TEXT[title.title].line && <small>{TITLE_TEXT[title.title].line}</small>}
           </div>
         )}
-        <p key={caption ?? ''} aria-live="polite" className="caption pop-in">
-          {caption ?? ''}
-        </p>
-        {playing && (
-          <button type="button" className="chip-btn" style={{ position: 'absolute', right: 0, bottom: 0 }} onClick={skip}>
-            <FastForward size={16} aria-hidden="true" /> Skip
-          </button>
-        )}
       </div>
 
-      {/* You */}
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
-        {floatsFor(YOU)}
-        <span key={`y-${playing?.at ?? 'idle'}`} className={`display${hitOn(YOU) ? ' shake' : ''}`} style={{ fontSize: 17, color: '#8fbaff', display: 'inline-block' }}>
-          You
-        </span>
-        <div style={{ flex: 1 }}>
-          <HpBar hp={shownHp[YOU] ?? 0} max={you.maxHp} label="Your health" />
+      {/* The caption band: its own reserved strip, so a line never sits on a health bar or a button. */}
+      <div className="duel-band" aria-live="polite">
+        {caption ? (
+          <p key={caption.id} className="duel-caption pop-in">
+            {caption.text}
+          </p>
+        ) : !turnOn && !run.result ? (
+          <p className="duel-caption duel-caption-hint">{run.turn === 1 ? 'Pick a move. They pick at the same time, then both flip.' : sel ? sel.preview : 'Your move.'}</p>
+        ) : null}
+      </div>
+
+      {/* You: your cards, the four moves, and Play (Skip while a turn plays). */}
+      <footer className="duel-bottom">
+        <div className="duel-hand-row" inert={turnOn ? true : undefined}>
+          <div role="group" aria-label="Your cards" className="duel-hand">
+            {hand.map((f, i) => (
+              <div key={f.key} className="duel-hand-slot" data-ability={i >= 4 ? '' : undefined}>
+                <Choice face={f} state={stateOf(f)} onTap={() => tap(f)} />
+              </div>
+            ))}
+          </div>
+          <div role="group" aria-label="Moves" className="duel-moves">
+            {moves.map((f) => (
+              <MoveChip key={f.key} face={f} state={stateOf(f)} onTap={() => tap(f)} />
+            ))}
+          </div>
         </div>
-      </div>
-
-      <div role="group" aria-label="Moves" style={{ display: 'flex', gap: 10, justifyContent: 'center', opacity: playing ? 0.55 : 1 }}>
-        {moves.map((f) => (
-          <Choice key={f.key} face={f} size="move" state={stateOf(f)} onTap={() => tap(f)} />
-        ))}
-      </div>
-      <div role="group" aria-label="Your cards" style={{ display: 'flex', gap: 4, justifyContent: 'space-between', opacity: playing ? 0.55 : 1 }}>
-        {hand.map((f) => (
-          <Choice key={f.key} face={f} size="hand" state={stateOf(f)} onTap={() => tap(f)} />
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-        <div className="panel" style={{ flex: 1, padding: '6px 10px', fontSize: 14, lineHeight: 1.25, display: 'flex', alignItems: 'center', minHeight: 48 }}>
-          {sel ? (
-            <span>
-              <strong>{sel.name}</strong>: {sel.preview}
-            </span>
+        <div className="duel-act">
+          <div className="duel-info">
+            {turnOn ? (
+              <span className="dim">Turn {turnNo} is playing out.</span>
+            ) : sel ? (
+              <span>
+                <strong>{sel.name}</strong> <span className="dim">{sel.preview}</span>
+              </span>
+            ) : (
+              <span className="dim">Tap a move or card to read it, then play it.</span>
+            )}
+          </div>
+          {turnOn ? (
+            <button type="button" className="btn btn-ghost duel-go" onClick={skip}>
+              <FastForward className="btn-icon" aria-hidden="true" /> Skip
+            </button>
           ) : (
-            <span className="dim">Tap a move or card to read it, then play it.</span>
+            <button type="button" className={`btn duel-go ${canPlay ? 'btn-ready' : 'btn-wait'}`} disabled={!canPlay} onClick={play}>
+              {canPlay ? (
+                <>
+                  <Play className="btn-icon" aria-hidden="true" /> Play
+                </>
+              ) : sel ? (
+                'Not ready'
+              ) : (
+                'Pick a move'
+              )}
+            </button>
           )}
         </div>
-        {/* Waits, visibly, until a playable move is picked; then it pulses. */}
-        <button type="button" className={canPlay ? 'btn btn-ready' : 'btn btn-wait'} disabled={!canPlay} onClick={play} style={{ minWidth: 108 }}>
-          {canPlay ? (
-            <>
-              <Play className="btn-icon" aria-hidden="true" /> Play
-            </>
-          ) : playing ? (
-            'Playing…'
-          ) : sel ? (
-            'Not ready'
-          ) : (
-            'Pick a move'
-          )}
-        </button>
+      </footer>
+    </div>
+  );
+}
+
+/** Tells the duel the stage chunk has arrived (it mounts beside the stage, inside the Suspense). */
+function StageMount({ onReady }: { onReady: () => void }) {
+  useEffect(() => onReady(), [onReady]);
+  return null;
+}
+
+type RevealProps = { side: Side; label: string; face: CardFace | null; from: DOMRect | null };
+
+/**
+ * One played card in the middle: it flies in from where it was (your hand, their tile row), face
+ * down until its reveal cue, then flips. Its full name sits under it on a plate.
+ */
+function Reveal({ side, label, face, from }: RevealProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const flew = useRef(false);
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el || flew.current || !from || typeof el.animate !== 'function') return;
+    flew.current = true;
+    const to = el.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const s = Math.max(0.3, Math.min(1, from.width / Math.max(1, to.width)));
+    el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.1)' });
+  }, [from]);
+  return (
+    <div className="reveal cs-reveal" data-side={side}>
+      <span className="reveal-tag" data-side={side}>
+        {label}
+      </span>
+      <div ref={cardRef} className="reveal-card">
+        {face ? <Card key={face.key} face={face} size="reveal" className="flip-in" /> : <CardBack />}
       </div>
+      <span className="reveal-name">{face ? face.name : ' '}</span>
     </div>
   );
 }

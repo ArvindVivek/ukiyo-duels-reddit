@@ -224,38 +224,32 @@ body,
 .cs-hand {
   --w: clamp(46px, min(14vw, 9.5dvh), 84px);
 }
-/* The 4 always-there moves in the duel: four across, so they can be larger than hand cards. */
-.cs-move,
-.uc-card.cs-move {
-  --w: clamp(50px, min(19vw, 10dvh), 96px);
-}
+/* A played card in the duel's stage window: sized so two side by side, with their tags and names,
+   fit the middle band of a 360x640 phone. */
 .cs-reveal {
-  --w: clamp(72px, min(31vw, 17dvh), 140px);
-}
-.uc-card.cs-move {
-  width: var(--w);
-  height: calc(var(--w) * 1.41);
+  --w: clamp(56px, min(25vw, 12.5dvh), 120px);
 }
 
-/* A duel choice: the card with its short name under it, so a tile explains itself. */
+/* A duel choice: the card with its whole name under it, so a tile explains itself. */
 .choice {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
-/* The wrapper carries the card's size class too, so --w is known here. */
+/* The wrapper carries the card's size class too, so --w is known here. The longest names (15
+   letters, two words) wrap to two lines at this size; the box keeps two lines so the row is even. */
 .choice-name {
-  max-width: calc(var(--w) + 6px);
-  font-size: 12px;
+  width: calc(var(--w) + 4px);
+  min-height: 2.3em;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--hud-text);
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .choice[data-off] .choice-name {
   color: var(--hud-dim);
@@ -277,20 +271,6 @@ body,
     opacity: 1;
     transform: perspective(600px) rotateY(0) scale(1);
   }
-}
-.rival-pick {
-  transform-origin: center;
-  filter: drop-shadow(0 0 14px rgb(239 79 79 / 0.55));
-}
-.caption {
-  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
-  font-size: 22px;
-  line-height: 1.15;
-  text-align: center;
-  text-shadow: 0 2px 0 var(--ink-line);
-  max-width: 440px;
-  margin: 0;
-  min-height: 52px;
 }
 
 /* Play waits, visibly, until a move is picked. */
@@ -410,32 +390,549 @@ body,
     0 0 3px #000;
 }
 
-/* ---- floating numbers and the stage ------------------------------------------------------------- */
-.float {
+/* ---- the duel: a full-bleed stage under three bands that never overlap ---------------------------- */
+.screen.duel {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  /* Wide screens keep the HUD in a centered column; the stage still runs edge to edge. */
+  --duel-pad: max(10px, calc((100% - 1100px) / 2));
+}
+.duel-stage {
   position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.duel-stage canvas {
+  display: block;
+}
+/* The print's sky (the stage fallback's colors): under the 3D stage while it loads, and the whole
+   backdrop of the 2D duel. */
+.duel-sky {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to bottom, #13253f 0%, #1f3a5f 30%, #4f7396 58%, #f1e7d0 100%);
+}
+.duel-top,
+.duel-band,
+.duel-bottom {
+  position: relative;
+  z-index: 2;
+  padding-inline: var(--duel-pad);
+}
+.duel-top {
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-bottom: 14px;
+  background: linear-gradient(rgb(20 16 14 / 0.94) 0%, rgb(20 16 14 / 0.86) 70%, rgb(20 16 14 / 0) 100%);
+  transition: opacity 260ms ease;
+}
+.duel-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.duel-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.duel-side[data-side='rival'] {
+  text-align: right;
+}
+.duel-side-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.duel-who {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 1px 0 var(--ink-line);
+}
+.duel-turn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--hud-panel-2);
+  border: 1px solid var(--hud-line);
+}
+.duel-turn-word {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hud-dim);
+}
+.duel-turn-num {
+  font-family: var(--font-duel-display), system-ui, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--hud-gold);
+}
+.duel-tiles {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 6px;
+}
+.duel-tile {
+  display: inline-flex;
+}
+.duel-tile:nth-child(5) {
+  margin-left: 6px;
+}
+
+/* The stage window: everything the turn shows lives inside it. */
+.duel-mid {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.duel-2d {
+  position: absolute;
+  inset: 0;
+}
+.duel-2d-far,
+.duel-2d-near {
+  position: absolute;
+  display: inline-flex;
+}
+.duel-2d-far {
+  top: 10%;
+  right: 18%;
+}
+.duel-2d-near {
+  bottom: 10%;
+  left: 18%;
+}
+
+/* The two played cards: side by side in the middle, then tucked to the corners so the blow shows. */
+.reveals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.reveal {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition:
+    left 380ms cubic-bezier(0.3, 0.9, 0.3, 1),
+    top 380ms cubic-bezier(0.3, 0.9, 0.3, 1),
+    transform 380ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.reveal[data-side='near'] {
   left: 50%;
+  transform: translate(calc(-100% - 10px), -50%);
+  transform-origin: bottom left;
+}
+.reveal[data-side='far'] {
+  left: 50%;
+  transform: translate(10px, -50%);
+  transform-origin: top right;
+}
+.reveals[data-tucked] .reveal[data-side='near'] {
+  left: 0;
+  top: 100%;
+  transform: translate(8px, calc(-100% - 8px)) scale(0.62);
+}
+.reveals[data-tucked] .reveal[data-side='far'] {
+  left: 100%;
+  top: 0;
+  transform: translate(calc(-100% - 8px), 8px) scale(0.62);
+}
+.reveal-card {
+  display: inline-flex;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5));
+}
+.reveal[data-side='far'] .reveal-card {
+  filter: drop-shadow(0 0 12px rgb(239 79 79 / 0.55)) drop-shadow(0 8px 14px rgb(0 0 0 / 0.5));
+}
+.reveal-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ink-line);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  background: var(--you);
+}
+.reveal-tag[data-side='far'] {
+  background: var(--kind-attack-deep);
+}
+.reveal-name {
+  max-width: calc(var(--w) + 36px);
+  min-height: 1.3em;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgb(20 16 14 / 0.86);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.uc-back {
+  display: inline-block;
+  width: var(--w);
+  height: calc(var(--w) * 1.41);
+  border-radius: 12px;
+  border: 3px solid var(--ink-line);
+  background:
+    radial-gradient(circle at 50% 50%, var(--hud-gold) 0 14%, transparent 15%),
+    repeating-linear-gradient(45deg, #7a1f24 0 8px, #9d2327 8px 16px);
+  box-shadow:
+    inset 0 0 0 3px var(--hud-gold-deep),
+    0 4px 0 var(--ink-line);
+}
+
+/* Floating numbers: the rival's over their fighter (upper), yours over yours (lower). */
+.dn-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+}
+.dn-lane[data-side='far'] {
+  top: 26%;
+}
+.dn-lane[data-side='near'] {
+  top: 68%;
+}
+.dn {
+  position: absolute;
   top: 0;
   translate: -50% 0;
   font-family: var(--font-duel-display), system-ui, sans-serif;
-  font-size: 28px;
-  pointer-events: none;
+  font-size: 32px;
+  white-space: nowrap;
+  color: #ff6b6b;
   text-shadow:
     0 2px 0 var(--ink-line),
-    0 0 6px rgb(0 0 0 / 0.6);
-  animation: float-up 1100ms ease-out forwards;
-  white-space: nowrap;
-  z-index: 5;
+    0 0 8px rgb(0 0 0 / 0.7);
+  animation: float-up var(--dn-ms, 1300ms) ease-out forwards;
 }
-.float[data-tone='hit'] {
-  color: #ff6b6b;
+.dn small {
+  font-family: var(--font-duel-body), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
 }
-.float[data-tone='heal'] {
+.dn[data-tone='crit'] {
+  color: var(--hud-gold);
+  font-size: 42px;
+}
+.dn[data-tone='glance'] {
+  color: #ffb1a1;
+  font-size: 26px;
+}
+.dn[data-tone='heal'] {
   color: #5be08d;
 }
-.float[data-tone='block'] {
+.dn[data-tone='block'] {
   color: #8fbaff;
-  font-size: 22px;
+  font-size: 26px;
 }
+.dn[data-tone='poison'] {
+  color: #c99bff;
+}
+.dice-row {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  gap: 12px;
+}
+.dice-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.dice-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 1px 0 var(--ink-line);
+}
+.die-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: rgb(20 16 14 / 0.88);
+  border: 2px solid var(--hud-line);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.die-chip[data-tone='good'] {
+  border-color: var(--hud-go);
+}
+.die-chip[data-tone='bad'] {
+  border-color: var(--hud-stop);
+}
+.die-face {
+  width: 34px;
+  height: 34px;
+}
+.duel-title {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 22px;
+  border-radius: 18px;
+  background: radial-gradient(closest-side, rgb(20 16 14 / 0.7), rgb(20 16 14 / 0));
+  font-family: var(--font-duel-display), system-ui, sans-serif;
+  font-size: clamp(36px, 10vw, 64px);
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow:
+    0 3px 0 var(--ink-line),
+    0 0 14px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.duel-title small {
+  font-family: var(--font-duel-body), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.duel-title[data-tone='gold'] {
+  color: var(--hud-gold);
+}
+.duel-title[data-tone='red'] {
+  color: #ff6b6b;
+}
+.duel-title[data-tone='muted'] {
+  color: var(--hud-dim);
+}
+
+/* The caption band: a fixed strip of its own between the stage and your hand. */
+.duel-band {
+  flex: none;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.duel-caption {
+  margin: 0;
+  max-width: 100%;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgb(20 16 14 / 0.88);
+  border: 1px solid var(--hud-line);
+  font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 2px 0 var(--ink-line);
+}
+.duel-caption-hint {
+  font-family: var(--font-duel-body), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hud-dim);
+  text-shadow: none;
+  border-radius: 14px;
+}
+
+/* You: your cards, the moves, and Play. */
+.duel-bottom {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--hud-bg);
+  border-top: 1px solid var(--hud-line);
+}
+.duel-hand-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition:
+    opacity 260ms ease,
+    filter 260ms ease;
+}
+[data-playing] .duel-hand-row {
+  opacity: 0.5;
+  filter: saturate(0.5);
+}
+.duel-hand {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+/* Six across a phone: 20px of side padding, five 4px gaps, the 10px gap before the abilities and
+   4px of name overhang per card. */
+.duel-hand .cs-hand {
+  --w: clamp(40px, min((100vw - 78px) / 6, 9dvh), 84px);
+}
+.duel-hand-slot:nth-child(5) {
+  margin-left: 10px;
+}
+.duel-moves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.move-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 50px;
+  padding: 4px 4px 5px;
+  border-radius: 12px;
+  border: 2px solid var(--ink-line);
+  background: var(--kind-attack-deep);
+  color: #fff;
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.25),
+    0 3px 0 var(--ink-line);
+  font: 600 13px var(--font-duel-body), system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+.move-chip[data-kind='defend'] {
+  background: var(--kind-defend-deep);
+}
+.move-chip[data-kind='heal'] {
+  background: var(--kind-heal-deep);
+}
+.move-chip[data-kind='luck'] {
+  background: var(--kind-luck-deep);
+}
+.move-chip[data-kind='ability'] {
+  background: var(--kind-ability-deep);
+}
+.move-chip[data-state='lifted'] {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 3px var(--hud-gold),
+    0 6px 0 var(--ink-line);
+}
+.move-chip[data-state='disabled'] {
+  filter: grayscale(0.8) brightness(0.7);
+}
+.move-chip:focus-visible {
+  outline: 3px solid var(--hud-gold);
+  outline-offset: 3px;
+}
+.move-chip-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.move-chip-glyph {
+  width: 18px;
+  height: 18px;
+}
+.move-chip-num {
+  font-family: var(--font-duel-display), system-ui, sans-serif;
+  font-size: 19px;
+  line-height: 1;
+  text-shadow: 0 2px 0 var(--ink-line);
+}
+.move-chip-name {
+  line-height: 1.1;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
+}
+.duel-act {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.duel-info {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.duel-go {
+  flex: none;
+  min-width: 136px;
+}
+/* A cinematic beat (a critical, the knockout): the HUD steps back; captions and Skip stay. */
+[data-cinema] .duel-top,
+[data-cinema] .duel-hand-row {
+  opacity: 0.2;
+}
+
+/* Wide: one row on top (you, the turn, the rival and their cards), one row at the bottom (your
+   cards, the moves in a square, then Play). */
+.screen.duel[data-layout='wide'] .duel-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.screen.duel[data-layout='wide'] .duel-bars {
+  flex: 1;
+}
+.screen.duel[data-layout='wide'] .duel-tiles {
+  margin-top: 0;
+}
+.screen.duel[data-layout='wide'] .duel-who {
+  font-size: 15px;
+}
+.screen.duel[data-layout='wide'] .duel-bottom {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.screen.duel[data-layout='wide'] .duel-hand-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+.screen.duel[data-layout='wide'] .duel-hand .cs-hand {
+  --w: clamp(52px, min(6vw, 11dvh), 88px);
+}
+.screen.duel[data-layout='wide'] .duel-moves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 240px;
+  flex: none;
+}
+.screen.duel[data-layout='wide'] .duel-act {
+  flex-direction: column;
+  align-items: stretch;
+  width: 220px;
+  flex: none;
+}
+.screen.duel[data-layout='wide'] .cs-reveal {
+  --w: clamp(80px, 16dvh, 140px);
+}
+
 @keyframes float-up {
   0% {
     opacity: 0;
@@ -539,7 +1036,8 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .float,
+  .dn,
+  .reveal,
   .shake,
   .pop-in,
   .fade-in,
