@@ -19,21 +19,36 @@ export function board(me: { name: string; score: number; won: boolean; turns: nu
   return rows;
 }
 
-// `community` is the retired community-rival switch; it is accepted and ignored so older specs still compile.
-export type MockOptions = { loggedIn?: boolean; community?: boolean; finished?: boolean; streak?: number; tutorialDone?: boolean };
+export type MockOptions = { loggedIn?: boolean; finished?: boolean | 'win' | 'loss'; streak?: number; tutorialDone?: boolean };
 
 export async function mockApi(page: Page, opts: MockOptions = {}) {
-  const { loggedIn = true, streak = 4, tutorialDone = true } = opts;
+  const { loggedIn = true, streak = 4 } = opts;
+  // The server remembers "tutorial done" once /api/tutorial-done is posted, as the real one does.
+  let tutorialDone = opts.tutorialDone ?? true;
+  let tutorialPosts = 0;
   const seed = daySeed(DATE);
   const rival = dayRival(seed);
   let run: Run = startRun(seed);
   let finish: Finish | null = null;
 
   if (opts.finished) {
-    // A finished run: keep the first card of each of your pairs, then Attack until it ends.
-    for (let i = 0; i < YOUR_PICKS; i++) pickCard(run, 0);
-    while (!run.result) playTurn(run, { kind: 'strike' });
-    finish = { score: scoreRun(run.result), rank: 3, of: 41, streak, shared: false };
+    // A finished run: one of the eight ways to keep your three cards, then either Attack every turn
+    // or play the first ready card (Attack when none is). 'win' or 'loss' looks for a run that ends
+    // that way; true takes the first.
+    const want = opts.finished === true ? null : opts.finished === 'win';
+    search: for (const useCards of [false, true]) {
+      for (let way = 0; way < 8; way++) {
+        run = startRun(seed);
+        for (let i = 0; i < YOUR_PICKS; i++) pickCard(run, (way >> i) & 1);
+        while (!run.result) {
+          let played = false;
+          for (let slot = 0; useCards && !played && slot < 6; slot++) played = !('error' in playTurn(run, { kind: 'card', slot }));
+          if (!played) playTurn(run, { kind: 'strike' });
+        }
+        if (want === null || run.result.won === want) break search;
+      }
+    }
+    finish = { score: scoreRun(run.result!), rank: 3, of: 41, streak, shared: false };
   }
 
   const state = (): DayState => ({
@@ -68,7 +83,11 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
     if (run.result) finish = { score: scoreRun(run.result), rank: 3, of: 41, streak: streak + 1, shared: false };
     return json(route, { ok: true, log: run.log, rival: r.rival, finish });
   });
-  await page.route('**/api/tutorial-done', (route) => json(route, { ok: true }));
+  await page.route('**/api/tutorial-done', (route) => {
+    tutorialDone = true;
+    tutorialPosts++;
+    return json(route, { ok: true });
+  });
   await page.route('**/api/share', async (route) => {
     if (!finish || !run.result) return json(route, { ok: false, code: 'bad', error: 'no run' }, 400);
     finish = { ...finish, shared: true };
@@ -76,6 +95,8 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
   });
 
   return {
+    /** How many times the client posted "tutorial done". */
+    tutorialPosts: () => tutorialPosts,
     reset: () => {
       run = startRun(seed);
       finish = null;
