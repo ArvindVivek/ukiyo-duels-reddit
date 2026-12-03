@@ -101,8 +101,9 @@
 }
 
 /* Wide: the rival on the left, both hands on the right, the button under the hands. */
+/* Up to 1600px so a 1920x1080 screen gets cards half again as big instead of a wide empty margin. */
 .screen.vs[data-layout='wide'] {
-  max-width: 1240px;
+  max-width: 1600px;
   padding: 14px 24px 18px;
 }
 .vs[data-layout='wide'] .vs-body {
@@ -122,7 +123,7 @@
   gap: clamp(10px, 2.4dvh, 24px);
 }
 .vs[data-layout='wide'] .vs-row .cs-hand {
-  --w: clamp(60px, min((min(100vw, 1240px) * 0.6 - 60px) / 6, 15dvh), 150px);
+  --w: clamp(60px, min((min(100vw, 1600px) * 0.6 - 60px) / 6, 15dvh), 160px);
 }
 .vs[data-layout='wide'] .vs-read {
   min-height: 96px;
@@ -233,6 +234,41 @@
   .vs[data-layout='phone'] .vs-rival img {
     max-width: 64px;
     max-height: 64px;
+  }
+}
+/* Tall phones (390x844 and up): six cards across a phone are thumbnails, so each hand is two rows of
+   three, sized from the height left over, and the rival sits in one compact row above them. */
+@media (min-height: 741px) {
+  .vs[data-layout='phone'] .vs-body {
+    justify-content: space-between;
+  }
+  .vs[data-layout='phone'] .vs-rival {
+    flex-direction: row;
+    text-align: left;
+    gap: 14px;
+    padding-top: 4px;
+  }
+  .vs[data-layout='phone'] .vs-rival .center {
+    align-items: flex-start;
+  }
+  .vs[data-layout='phone'] .vs-rival .portrait,
+  .vs[data-layout='phone'] .vs-rival img {
+    flex: none;
+    max-width: 80px;
+    max-height: 80px;
+  }
+  .vs[data-layout='phone'] .vs-hands {
+    gap: 14px;
+  }
+  .vs[data-layout='phone'] .vs-row {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-evenly;
+    row-gap: 12px;
+  }
+  /* 410px is everything on the screen but the four rows of cards; 5.9 is four card heights. */
+  .vs[data-layout='phone'] .vs-row .cs-hand {
+    --w: clamp(56px, min(24vw, (100dvh - 410px) / 5.9), 110px);
   }
 }
 
