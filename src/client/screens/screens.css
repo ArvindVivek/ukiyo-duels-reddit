@@ -1,0 +1,27 @@
+/* Shared by the game screens: the header line (Header.tsx). */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  flex: none;
+}
+.app-header-day {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.2;
+}
+/* Narrow phones keep the day on one line; the post around the game already names it. */
+@media (max-width: 400px) {
+  .app-header-brand {
+    display: none;
+  }
+}
+.app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
