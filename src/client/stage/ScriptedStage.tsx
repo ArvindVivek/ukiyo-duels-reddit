@@ -32,6 +32,8 @@ export interface ScriptedStageProps {
   onTurnEnd?: (step: number) => void;
   /** Every director cue as the clock passes it, for syncing callouts to the action. */
   onCue?: (cue: Cue, step: number) => void;
+  /** Once the stage shows its first finished frame (at once without WebGL), so the caller can lift a loader. */
+  onReady?: () => void;
   /** Default the bridge. */
   arena?: ArenaId;
 }
@@ -48,17 +50,21 @@ export interface ScriptedStageProps {
  *     <ScriptedStage rival="ronin" hands={hands} maxHp={{ you: 25, rival: 25 }} turns={turns} step={step} onTurnEnd={(i) => setStep(i + 1)} />
  *   </div>
  */
-export default function ScriptedStage({ rival, hands, maxHp, turns, step, onTurnEnd, onCue, arena = 'nihonbashi' }: ScriptedStageProps) {
+export default function ScriptedStage({ rival, hands, maxHp, turns, step, onTurnEnd, onCue, onReady, arena = 'nihonbashi' }: ScriptedStageProps) {
   const [webgl] = useState(hasWebGL);
   const [reduced] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [quality] = useState<Quality>(() => ((navigator.hardwareConcurrency ?? 4) >= 6 ? 'high' : 'medium'));
   const fighters = useMemo(() => stageFighters(rival, `The ${fighterName(rival)}`), [rival]);
   const [ended, setEnded] = useState(-1);
 
-  const cb = useRef({ onTurnEnd, onCue });
+  const cb = useRef({ onTurnEnd, onCue, onReady });
   useLayoutEffect(() => {
-    cb.current = { onTurnEnd, onCue };
+    cb.current = { onTurnEnd, onCue, onReady };
   });
+  // The 2D backdrop has nothing to load; the 3D stage reports its own first frame.
+  useEffect(() => {
+    if (!webgl) cb.current.onReady?.();
+  }, [webgl]);
 
   // Hands and max health by value, so a parent passing fresh object literals does not restart a turn.
   const setupKey = JSON.stringify([hands, maxHp]);
@@ -105,7 +111,7 @@ export default function ScriptedStage({ rival, hands, maxHp, turns, step, onTurn
     <div className="sstage">
       {webgl ? (
         <Suspense fallback={<div className="duel-sky" />}>
-          <BattleStage arena={arena} fighters={fighters} playback={ended === step ? null : playback} pose={pose} quality={quality} reducedMotion={reduced} />
+          <BattleStage arena={arena} fighters={fighters} playback={ended === step ? null : playback} pose={pose} quality={quality} reducedMotion={reduced} onReady={onReady} />
         </Suspense>
       ) : (
         <div className="duel-sky" data-testid="stage-2d">

@@ -7,10 +7,11 @@
   display: flex;
   align-items: stretch;
   justify-content: center;
-  /* Nearly opaque plus a heavy blur: the screen behind reads as a dim shape, never as words. */
-  background: rgb(14 10 8 / 0.97);
-  backdrop-filter: blur(14px) saturate(0.6);
-  -webkit-backdrop-filter: blur(14px) saturate(0.6);
+  /* Solid, in the app's own backdrop: nothing of the screen behind shows through. */
+  background:
+    radial-gradient(120% 60% at 50% 0%, #3a2418 0%, transparent 60%),
+    radial-gradient(90% 50% at 50% 110%, #22171f 0%, transparent 70%),
+    var(--hud-bg);
   animation: fade-in 200ms ease both;
 }
 .tut-sheet {
@@ -52,13 +53,50 @@
   display: flex;
   flex-direction: column;
 }
+/* The way forward, always in the same place: a one-line hint, then Next. The hint keeps its line
+   when empty so the button never moves. */
 .tut-foot {
   flex: none;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tut-hint {
+  margin: 0;
+  min-height: 1.3em;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--hud-text);
 }
 .tut-foot .btn {
   max-width: 480px;
+}
+/* While a step Next played for you waits to move on, a bar fills along the button's foot. */
+.tut-next {
+  position: relative;
+  overflow: hidden;
+}
+/* Its duration is set inline from the hold time in Tutorial.tsx. */
+.tut-next-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  background: rgb(26 18 12 / 0.5);
+  transform-origin: left center;
+  animation: tut-hold 3s linear both;
+}
+@keyframes tut-hold {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .tut-step {
@@ -95,6 +133,8 @@
   color: var(--hud-gold);
 }
 .tut-inline-icon {
+  /* An icon is a block by default here (the CSS reset), which put it on a line of its own. */
+  display: inline-block;
   width: 16px;
   height: 16px;
   vertical-align: -2px;
@@ -249,6 +289,12 @@
   position: absolute;
   inset: 0;
 }
+/* The duel's loader at the size of this small stage: just the ring. */
+.tut-stage-loading .duel-loading-ring {
+  width: 40px;
+  height: 40px;
+  border-width: 4px;
+}
 /* You top-left, the rival top-right, as in the duel. */
 .tut-fighter {
   position: absolute;
@@ -364,9 +410,41 @@
   }
 }
 
-/* Short screens: the stage gives up height so the lesson line stays clear of the Next button. */
+/* Short screens (a small phone, Reddit's desktop pop-up): every step still fits without scrolling.
+   The stage and the two cards give up height, and the words sit closer together. */
 @media (max-height: 700px) {
+  .tut-sheet {
+    gap: 6px;
+  }
+  .tut-step {
+    gap: 8px;
+  }
+  .tut-title {
+    font-size: 26px;
+  }
+  .tut-text {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .tut-after {
+    font-size: 14px;
+    line-height: 1.3;
+  }
   .tut-stage {
     height: clamp(120px, 22dvh, 200px);
+  }
+  .tut-pair .cs-draft {
+    --w: clamp(88px, min(34vw, 17dvh), 150px);
+  }
+  .tut-tray {
+    padding-block: 3px;
+  }
+  .tut-play .cs-hand {
+    --w: clamp(72px, min(26vw, 13dvh), 110px);
+  }
+  .tut-score li {
+    padding: 9px 12px;
+    font-size: 15px;
+    line-height: 1.3;
   }
 }

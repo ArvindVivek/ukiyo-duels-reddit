@@ -1,8 +1,11 @@
-// How to play, in four short steps a player does rather than reads: keep one of two cards, meet the
-// moves and the wait, play one turn, and see how a win scores. Shown on the first open, skippable at
-// every step, and reopened from the draft's "How to play" button. It takes over the whole screen so
-// nothing behind it can be tapped.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+// How to play, in four short steps: keep one of two cards, meet the moves and the wait, play one
+// turn, and see how a win scores. Shown on the first open, skippable at every step, and reopened
+// from the draft's "How to play" button. It takes over the whole screen so nothing behind it can be
+// tapped or seen.
+//
+// Next always works. The two steps a player can try (keep a card, play Attack) never block on that:
+// pressing Next there does the step for them, shows what happened, and moves on by itself.
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ArrowRight, Hourglass, Swords, Trophy, X } from 'lucide-react';
 import { fighterName, type FighterId } from '../../shared/daily/rival';
 import { RIVAL, YOU } from '../../shared/daily/run';
@@ -12,6 +15,7 @@ import { Card } from '../card/Card';
 import { MOVES, moveFace, type CardFace } from '../card/cardModel';
 import { slotFace } from '../faces';
 import { flyTo } from '../screens/fly';
+import { TURN_BUDGET_MS } from '../stage/duelShow';
 import { HpBar, Portrait } from '../ui';
 import { TUTORIAL_PAIR, TUTORIAL_TURN, TUTORIAL_WAIT_CARD } from './script';
 import { TutorialStage } from './TutorialStage';
@@ -23,10 +27,41 @@ const STEPS = 4;
 /** Step 3's scripted turns, in the stage's shape. */
 const TURNS = [TUTORIAL_TURN.outcome];
 
+/** The steps a player can try for themselves (keep a card, play Attack). Next does them too. */
+const HANDS_ON: ReadonlySet<number> = new Set([0, 2]);
+
+/**
+ * After Next has done a step for the player, how long what happened stays up before the next step
+ * (ms): time to read the two-line lesson. Pressing Next again moves on at once.
+ */
+const AUTO_HOLD_MS = 3200;
+
+/** A hands-on step: not tried yet, playing out, or landed with its lesson showing. */
+type Phase = 'idle' | 'busy' | 'done';
+
+/** What Next calls to do a hands-on step for the player. */
+type Doer = { run: () => void };
+
+const HINTS: Record<number, string> = {
+  0: 'Tap a card to keep it, or press Next.',
+  2: 'Tap Attack to play it, or press Next.',
+};
+
+/** The longest step 3 waits for the 3D stage (ms) before going on without it, so Attack never hangs on a slow connection. */
+const STAGE_WAIT_MS = 6000;
+
+/** How far past a turn's time the tutorial waits (ms) before landing the turn itself: a stage that never loaded still teaches the turn. */
+const TURN_LATE_MS = 2500;
+
 export function Tutorial({ rival, onClose }: { rival: FighterId; onClose: () => void }) {
   const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState<Phase>('idle');
+  // Next was pressed on a hands-on step the player had not tried: it plays itself, then moves on.
+  const [auto, setAuto] = useState(false);
+  const doer = useRef<Doer>(null);
   const name = fighterName(rival);
   const last = step === STEPS - 1;
+  const handsOn = HANDS_ON.has(step);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -36,16 +71,33 @@ export function Tutorial({ rival, onClose }: { rival: FighterId; onClose: () => 
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const [ready, setReady] = useState(false);
+  const advance = useCallback(() => {
+    if (step >= STEPS - 1) return onClose();
+    setStep(step + 1);
+    setPhase('idle');
+    setAuto(false);
+  }, [step, onClose]);
+
+  // Next never waits for the player: on a hands-on step nobody has tried, it does the step.
   const next = () => {
-    if (last) onClose();
-    else {
-      setStep(step + 1);
-      setReady(false);
+    if (handsOn && phase === 'idle' && doer.current) {
+      setAuto(true);
+      doer.current.run();
+    } else {
+      advance();
     }
   };
-  // Steps 1 and 3 wait for the player to do the thing; 2 and 4 are ready at once.
-  const canGo = step === 1 || step === 3 || ready;
+
+  const moving = auto && phase === 'done';
+  useEffect(() => {
+    if (!moving) return;
+    const t = window.setTimeout(advance, AUTO_HOLD_MS);
+    return () => window.clearTimeout(t);
+  }, [moving, advance]);
+
+  const onStart = useCallback(() => setPhase('busy'), []);
+  const onDone = useCallback(() => setPhase('done'), []);
+  const hint = !handsOn ? '' : phase === 'idle' ? HINTS[step] : moving ? 'Moving on in a moment.' : '';
 
   return (
     <div className="tut" role="dialog" aria-modal="true" aria-label="How to play">
@@ -61,26 +113,27 @@ export function Tutorial({ rival, onClose }: { rival: FighterId; onClose: () => 
           </button>
         </div>
         <div className="tut-body" key={step}>
-          {step === 0 && <KeepOne rival={rival} name={name} onDone={() => setReady(true)} />}
+          {step === 0 && <KeepOne ref={doer} rival={rival} name={name} onStart={onStart} onDone={onDone} />}
           {step === 1 && <Moves />}
-          {step === 2 && <OneTurn rival={rival} name={name} onDone={() => setReady(true)} />}
+          {step === 2 && <OneTurn ref={doer} rival={rival} name={name} onStart={onStart} onDone={onDone} />}
           {step === 3 && <Scoring />}
         </div>
         <div className="tut-foot">
-          <button type="button" className={`btn btn-wide ${canGo ? 'btn-gold' : ''}`} disabled={!canGo} onClick={next}>
+          <p className="tut-hint" aria-live="polite">
+            {hint}
+          </p>
+          <button type="button" className="btn btn-wide btn-gold tut-next" onClick={next}>
             {last ? (
               <>
                 <Swords className="btn-icon" aria-hidden="true" /> Start drafting
               </>
-            ) : canGo ? (
+            ) : (
               <>
                 Next <ArrowRight className="btn-icon" aria-hidden="true" />
               </>
-            ) : step === 0 ? (
-              'Tap a card to keep it'
-            ) : (
-              'Tap Attack to play it'
             )}
+            {/* Fills across the button while the lesson is held, so the wait has a visible end. */}
+            {moving && <span className="tut-next-bar" style={{ animationDuration: `${AUTO_HOLD_MS}ms` }} aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -88,29 +141,45 @@ export function Tutorial({ rival, onClose }: { rival: FighterId; onClose: () => 
   );
 }
 
+type HandsOnProps = { ref: Ref<Doer>; onStart: () => void; onDone: () => void };
+
 /** Step 1: tap one of two cards; it flies to your side and the other flies to the rival's. */
-function KeepOne({ rival, name, onDone }: { rival: string; name: string; onDone: () => void }) {
+function KeepOne({ rival, name, ref, onStart, onDone }: { rival: string; name: string } & HandsOnProps) {
   const [kept, setKept] = useState<number | null>(null);
   const [landed, setLanded] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const faces = TUTORIAL_PAIR.map((id) => slotFace(id, 0));
+  // Moving on mid-flight unmounts this step: the cards in the air go with it and nothing lands late.
+  const flights = useRef<{ live: boolean; cancel: (() => void)[] }>({ live: true, cancel: [] });
+  useEffect(() => {
+    const f = flights.current;
+    f.live = true;
+    return () => {
+      f.live = false;
+      f.cancel.forEach((c) => c());
+    };
+  }, []);
 
   const keep = (i: number) => {
     if (kept !== null) return;
     const q = (s: string) => root.current?.querySelector(s) ?? null;
     const a = flyTo(q(`[data-tut-offer="${i}"] .uc-card`), q('[data-tut-tray="you"]'), { lift: -10 });
     const b = flyTo(q(`[data-tut-offer="${1 - i}"] .uc-card`), q('[data-tut-tray="rival"]'), { delay: 140, lift: -30 });
+    flights.current.cancel = [a.cancel, b.cancel];
     setKept(i);
+    onStart();
     void Promise.all([a.done, b.done]).then(() => {
+      if (!flights.current.live) return;
       setLanded(true);
       onDone();
     });
   };
+  useImperativeHandle(ref, () => ({ run: () => keep(0) }));
 
   return (
     <div className="tut-step" ref={root}>
       <h2 className="display tut-title">Keep one, give one</h2>
-      <p className="tut-text">Before each duel you and the {name} share out six pairs of cards. Tap the card you want. The other one goes to them.</p>
+      <p className="tut-text">Before each duel you and the {name} share out six pairs of cards. Pick the card you want. The other one goes to them.</p>
       <Tray who="rival" rival={rival} label={`The ${name}`} face={landed && kept !== null ? faces[1 - kept] : null} />
       <div className="tut-pair">
         {faces.map((face, i) => (
@@ -183,36 +252,59 @@ const MOVE_WORDS = {
 } as const;
 
 /**
- * Step 3: one scripted turn on the stage (TutorialStage.tsx). Tapping Attack plays the real engine
- * outcome from script.ts (the rival Attacks too); when it lands, both health bars drop and the
- * lesson line shows.
+ * Step 3: one scripted turn on the stage (TutorialStage.tsx). Tapping Attack (or Next) plays the
+ * real engine outcome from script.ts (the rival Attacks too); when it lands, both health bars drop
+ * and the lesson line shows. A ring turns over the stage until it has loaded, and a turn asked for
+ * before then starts the moment it is in.
  */
-function OneTurn({ rival, name, onDone }: { rival: FighterId; name: string; onDone: () => void }) {
-  const [stageStep, setStageStep] = useState(-1);
+function OneTurn({ rival, name, ref, onStart, onDone }: { rival: FighterId; name: string } & HandsOnProps) {
+  const [wanted, setWanted] = useState(false);
+  const [stageIn, setStageIn] = useState(false);
   const [landed, setLanded] = useState(false);
-  const played = stageStep >= 0;
+  const stageStep = wanted && stageIn ? 0 : -1;
   const attack = moveFace('strike');
   const { hands, maxHp, outcome } = TUTORIAL_TURN;
   const lost = { you: maxHp.you - outcome.hp[YOU], rival: maxHp.rival - outcome.hp[RIVAL] };
   const play = () => {
-    if (!played) setStageStep(0);
+    if (wanted) return;
+    setWanted(true);
+    onStart();
   };
-  const onTurnEnd = useCallback(() => {
+  useImperativeHandle(ref, () => ({ run: play }));
+  const land = useCallback(() => {
     setLanded(true);
     onDone();
   }, [onDone]);
+  const onStageReady = useCallback(() => setStageIn(true), []);
+  useEffect(() => {
+    if (stageIn) return;
+    const t = window.setTimeout(() => {
+      console.warn('[tutorial] the stage took over', STAGE_WAIT_MS, 'ms to load; going on without it');
+      setStageIn(true);
+    }, STAGE_WAIT_MS);
+    return () => window.clearTimeout(t);
+  }, [stageIn]);
+  const playing = stageStep === 0 && !landed;
+  useEffect(() => {
+    if (!playing) return;
+    const t = window.setTimeout(land, TURN_BUDGET_MS + TURN_LATE_MS);
+    return () => window.clearTimeout(t);
+  }, [playing, land]);
   return (
     <div className="tut-step">
       <h2 className="display tut-title">Play a turn</h2>
-      <p className="tut-text">Tap Attack to play it.</p>
+      <p className="tut-text">Try a turn against the {name}: play Attack.</p>
       <div className="tut-arena">
         <div className="tut-stage">
-          <TutorialStage rival={rival} hands={hands} maxHp={maxHp} turns={TURNS} step={stageStep} onTurnEnd={onTurnEnd} />
+          <TutorialStage rival={rival} hands={hands} maxHp={maxHp} turns={TURNS} step={stageStep} onTurnEnd={land} onReady={onStageReady} />
+          <div className="duel-loading tut-stage-loading" data-done={stageIn ? '' : undefined} role="status" aria-hidden={stageIn} aria-label="Loading the stage">
+            <div className="duel-loading-ring" />
+          </div>
           <Side who="you" label="You" max={maxHp.you} lost={lost.you} landed={landed} badge={<span className="dr-you-badge tut-you-badge">You</span>} />
           <Side who="rival" label={`The ${name}`} max={maxHp.rival} lost={lost.rival} landed={landed} badge={<Portrait fighter={rival} size={44} />} />
         </div>
-        <div className="tut-play" data-played={played ? '' : undefined}>
-          <Card face={attack} size="hand" state={played ? 'lifted' : 'ready'} onTap={played ? undefined : play} className={played ? 'flip-in' : undefined} />
+        <div className="tut-play" data-played={wanted ? '' : undefined}>
+          <Card face={attack} size="hand" state={wanted ? 'lifted' : 'ready'} onTap={wanted ? undefined : play} className={wanted ? 'flip-in' : undefined} />
         </div>
       </div>
       <p className="tut-after" data-show={landed ? '' : undefined}>
