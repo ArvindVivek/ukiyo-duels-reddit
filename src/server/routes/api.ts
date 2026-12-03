@@ -1,9 +1,9 @@
 import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
-import type { ApiError, PickResponse, ShareResponse, TurnResponse } from '../../shared/api';
+import type { ApiError, OkResponse, PickResponse, ShareResponse, TurnResponse } from '../../shared/api';
 import { isDate } from '../../shared/daily/day';
 import { deps } from '../core/deps';
-import { loadState, pick, playableDate, share, today, turn, type Viewer } from '../core/game';
+import { loadState, markTutorialDone, pick, playableDate, share, today, turn, type Viewer } from '../core/game';
 
 export const api = new Hono();
 
@@ -29,7 +29,7 @@ async function body(c: Context): Promise<Record<string, unknown>> {
   }
 }
 
-function reply(c: Context, r: PickResponse | TurnResponse | ShareResponse | ApiError) {
+function reply(c: Context, r: PickResponse | TurnResponse | ShareResponse | OkResponse | ApiError) {
   if (r.ok) return c.json(r, 200);
   console.error(`api ${c.req.path}: ${r.error}`);
   const status = r.code === 'login' ? 401 : r.code === 'conflict' ? 409 : r.code === 'server' ? 500 : 400;
@@ -61,6 +61,14 @@ api.post('/pick', async (c) => {
 api.post('/turn', async (c) => {
   try {
     return reply(c, await turn(deps, await viewer(), await body(c)));
+  } catch (e) {
+    return crash(c, e);
+  }
+});
+
+api.post('/tutorial-done', async (c) => {
+  try {
+    return reply(c, await markTutorialDone(deps, await viewer()));
   } catch (e) {
     return crash(c, e);
   }

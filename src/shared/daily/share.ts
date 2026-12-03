@@ -24,6 +24,5 @@ export function shareText(rival: Rival, r: RunResult, score: number, date: strin
 }
 
 export function postTitle(rival: Rival, date: string): string {
-  const by = rival.author ? `, drafted by u/${rival.author}` : '';
-  return `Ukiyo Duels, Day ${dayNumber(date)}: can you beat ${rivalTitle(rival)}${by}?`;
+  return `Ukiyo Duels, Day ${dayNumber(date)}: can you beat ${rivalTitle(rival)}?`;
 }

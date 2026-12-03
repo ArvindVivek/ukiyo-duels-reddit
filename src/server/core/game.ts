@@ -2,22 +2,28 @@
 // fakes. Every ranked step is validated by replaying the stored log with the shared rules.
 //
 // Redis keys (all per day; user data expires after USER_TTL, see README "Data"):
-//   day:<date>          hash   rival (JSON, frozen once set), post, thread, lock, seq
+//   day:<date>          hash   post, thread, lock, seq
 //   board:<date>        zset   userId -> score * 1e6 - seq (earlier finish wins a tie)
 //   entry:<date>        hash   userId -> Entry JSON (name, hand, result, score)
-//   run:<date>:<userId> string RunRecord JSON (the log: picks and moves)
+//   run:<date>:<userId> string RunRecord JSON (the log: your 3 picks and your moves)
 //   user:<userId>       string StreakRecord JSON
-import type { ApiError, BoardRow, DayState, Finish, PickResponse, ShareResponse, TurnResponse } from '../../shared/api';
+//   tutorial:<userId>   string "1" once the player finished or skipped the tutorial
+import type {
+  ApiError,
+  BoardRow,
+  DayState,
+  Finish,
+  OkResponse,
+  PickResponse,
+  ShareResponse,
+  TurnResponse,
+} from '../../shared/api';
 import { addDays, dayNumber, daySeed, isDate, utcDate } from '../../shared/daily/day';
-import { communityRival, fallbackRival, parseRival, type Rival } from '../../shared/daily/rival';
+import { dayRival, type Rival } from '../../shared/daily/rival';
 import { isAction, pickedHand, playTurn, pickCard, replayRun, type RunLog, type RunResult, isRunLog } from '../../shared/daily/run';
 import { scoreRun } from '../../shared/daily/score';
 import { postTitle, shareText } from '../../shared/daily/share';
 import { advanceStreak, liveStreak, streakFlair, type StreakRecord } from '../../shared/daily/streak';
-import { isFair, typicalRuns, winRate } from '../../shared/daily/fair';
-import { COMMUNITY_CANDIDATES } from '../../shared/daily/tuning';
-import { getItem } from '../../shared/engine/items';
-import { HAND_SLOTS } from '../../shared/engine/types';
 import type { Clock, Platform, RedisLike } from './ports';
 
 export type Deps = { redis: RedisLike; platform: Platform; now: Clock };
@@ -41,6 +47,7 @@ const k = {
   entry: (d: string) => `entry:${d}`,
   run: (d: string, u: string) => `run:${d}:${u}`,
   user: (u: string) => `user:${u}`,
+  tutorial: (u: string) => `tutorial:${u}`,
 };
 
 type Entry = RunResult & { name: string; hand: string[]; score: number };
@@ -70,31 +77,26 @@ export function playableDate(deps: Deps, date: unknown): date is string {
 
 // ---- the rival -------------------------------------------------------------------------------
 
-/**
- * The day's rival, frozen the first time anyone asks (normally the midnight post job). It is the
- * best-scoring win of the day before, or the house hand when nobody won (or on Day 1).
- */
-export async function getRival(deps: Deps, date: string): Promise<Rival> {
-  const { redis } = deps;
-  const stored = parseRival(parse(await redis.hGet(k.day(date), 'rival')));
-  if (stored) return stored;
-  const seed = daySeed(date);
-  const prev = addDays(date, -1);
-  let rival = fallbackRival(seed);
-  // Yesterday's winning hands, best first; crown the first one a typical player can still beat
-  // today (the same rule the balance sim chains over a year), else keep the house hand.
-  const top = await redis.zRange(k.board(prev), 0, COMMUNITY_CANDIDATES - 1, { by: 'rank', reverse: true });
-  for (const { member } of top) {
-    const e = parse<Entry>(await redis.hGet(k.entry(prev), member));
-    if (!e?.won || e.hand.length !== HAND_SLOTS || !e.hand.every((id) => getItem(id))) continue;
-    if (!isFair(winRate(typicalRuns(seed, e.hand)))) continue;
-    rival = communityRival(seed, e.hand, e.name, prev);
-    break;
-  }
-  await redis.hSetNX(k.day(date), 'rival', JSON.stringify(rival));
-  await redis.expire(k.day(date), DAY_TTL);
-  // Whoever wrote first wins; read it back so every caller agrees.
-  return parseRival(parse(await redis.hGet(k.day(date), 'rival'))) ?? rival;
+/** The day's rival: a fighter from the day's seed. Its hand comes from each player's own draft. */
+export function getRival(date: string): Rival {
+  return dayRival(daySeed(date));
+}
+
+// ---- the tutorial ------------------------------------------------------------------------------
+
+/** Read on every visit; a returning player's flag is kept alive for another USER_TTL. */
+async function tutorialDone(deps: Deps, userId: string): Promise<boolean> {
+  const done = (await deps.redis.get(k.tutorial(userId))) === '1';
+  if (done) await deps.redis.expire(k.tutorial(userId), USER_TTL);
+  return done;
+}
+
+/** Marks the tutorial as seen (finished or skipped), so it does not open by itself again. */
+export async function markTutorialDone(deps: Deps, viewer: Viewer): Promise<OkResponse | ApiError> {
+  if (!viewer) return fail('login', 'Log in to save that.');
+  await deps.redis.set(k.tutorial(viewer.userId), '1');
+  await deps.redis.expire(k.tutorial(viewer.userId), USER_TTL);
+  return { ok: true };
 }
 
 // ---- reading a day -----------------------------------------------------------------------------
@@ -131,7 +133,6 @@ export async function topBoard(deps: Deps, date: string, userId: string | null, 
 }
 
 export async function loadState(deps: Deps, date: string, viewer: Viewer): Promise<DayState> {
-  const rival = await getRival(deps, date);
   const [board, players] = await Promise.all([
     topBoard(deps, date, viewer?.userId ?? null),
     deps.redis.zCard(k.board(date)),
@@ -141,18 +142,20 @@ export async function loadState(deps: Deps, date: string, viewer: Viewer): Promi
     dayNumber: dayNumber(date),
     isToday: date === today(deps),
     seed: daySeed(date),
-    rival,
-    me: { loggedIn: !!viewer, username: viewer?.username ?? null, streak: 0, best: 0 },
+    rival: getRival(date),
+    me: { loggedIn: !!viewer, username: viewer?.username ?? null, streak: 0, best: 0, tutorialDone: false },
     run: null,
     finish: null,
     board,
     players,
   };
   if (!viewer) return base;
-  const [streak, rec] = await Promise.all([
+  const [streak, rec, tutorial] = await Promise.all([
     readStreak(deps, viewer.userId),
     deps.redis.get(k.run(date, viewer.userId)).then((r) => parse<RunRecord>(r)),
+    tutorialDone(deps, viewer.userId),
   ]);
+  base.me.tutorialDone = tutorial;
   base.me.streak = liveStreak(streak, today(deps));
   base.me.best = streak?.best ?? 0;
   if (rec && isRunLog(rec.log)) {
@@ -185,8 +188,7 @@ export async function pick(
   if (typeof body.round !== 'number' || typeof body.choice !== 'number') return fail('bad', 'Bad pick.');
   const rec = await loadRun(deps, date, viewer.userId);
   if (body.round !== rec.log.picks.length) return fail('conflict', 'That round is already picked.');
-  const rival = await getRival(deps, date);
-  const { run, error } = replayRun(daySeed(date), rival.hand, rec.log);
+  const { run, error } = replayRun(daySeed(date), rec.log);
   if (error) return fail('server', `stored run does not replay: ${error}`);
   const err = pickCard(run, body.choice);
   if (err) return fail('bad', err);
@@ -205,8 +207,7 @@ export async function turn(
   if (!isAction(body.action) || typeof body.turn !== 'number') return fail('bad', 'Bad move.');
   const rec = await loadRun(deps, date, viewer.userId);
   if (body.turn !== rec.log.actions.length + 1) return fail('conflict', 'That turn is already played.');
-  const rival = await getRival(deps, date);
-  const { run, error } = replayRun(daySeed(date), rival.hand, rec.log);
+  const { run, error } = replayRun(daySeed(date), rec.log);
   if (error) return fail('server', `stored run does not replay: ${error}`);
   if (run.result) return fail('done', 'Today\'s duel is already over.');
   const r = playTurn(run, body.action);
@@ -267,7 +268,7 @@ export async function share(
   const rec = await loadRun(deps, date, viewer.userId);
   const entry = parse<Entry>(await deps.redis.hGet(k.entry(date), viewer.userId));
   if (!entry) return fail('bad', 'Finish the duel first.');
-  const text = shareText(await getRival(deps, date), entry, entry.score, date, viewer.username);
+  const text = shareText(getRival(date), entry, entry.score, date, viewer.username);
   if (rec.shared) return { ok: true, text };
   let thread = await deps.redis.hGet(k.day(date), 'thread');
   if (!thread) {
@@ -300,11 +301,11 @@ export async function ensureDailyPost(deps: Deps, date: string): Promise<DailyPo
     await redis.hSet(k.day(date), { lock: String(now) });
   }
   try {
-    const rival = await getRival(deps, date);
+    const rival = getRival(date);
     const postId = await deps.platform.createDailyPost({
       title: postTitle(rival, date),
       date,
-      textFallback: `${postTitle(rival, date)} Draft six cards and duel today's rival. Open this post in the Reddit app or on reddit.com to play.`,
+      textFallback: `${postTitle(rival, date)} Draft your hand against today's rival, then duel. Open this post in the Reddit app or on reddit.com to play.`,
     });
     await redis.hSet(k.day(date), { post: postId });
     await redis.expire(k.day(date), DAY_TTL);

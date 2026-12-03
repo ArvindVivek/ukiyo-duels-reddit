@@ -1,4 +1,4 @@
-// The inline post: the day, today's rival and whose hand it plays, and one button into the game.
+// The inline post: the day, today's rival, and one button into the game.
 // Tap only, no scrolling. A player who has already played sees their score and rank instead.
 import './index.css';
 
@@ -9,7 +9,6 @@ import { Flame, Play, RotateCcw, Trophy, Users } from 'lucide-react';
 import { shortDate } from '../shared/daily/day';
 import { fighterName } from '../shared/daily/rival';
 import { formatScore } from '../shared/daily/score';
-import { rivalCredit } from './faces';
 import { Portrait } from './ui';
 import { useDay } from './useDay';
 
@@ -64,7 +63,7 @@ export function Splash() {
             Can you beat the {name}?
           </div>
           <div className="dim" style={{ fontSize: 15 }}>
-            {rivalCredit(day.rival)}
+            Split six pairs of cards with them, then duel
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -86,7 +85,7 @@ export function Splash() {
           <Play className="btn-icon" aria-hidden="true" /> {done ? 'See results' : day.run ? 'Continue' : 'Play'}
         </button>
         <span className="hint" style={{ fontSize: 13 }}>
-          {done ? 'A new rival arrives every day at midnight UTC.' : 'Draft 6 cards, then duel. One scored try a day.'}
+          {done ? 'A new rival arrives every day at midnight UTC.' : 'Draft your hand, then duel. One scored try a day.'}
         </span>
       </div>
     );

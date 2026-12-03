@@ -1,18 +1,18 @@
-// Before the duel: who the rival is, whose hand it plays, and both hands face up. Tap any card to read it.
+// Before the duel: who the rival is and both drafted hands face up. Tap any card to read it.
 import { useState } from 'react';
 import { Swords } from 'lucide-react';
 import type { DayState } from '../../shared/api';
 import { fighterName } from '../../shared/daily/rival';
-import { pickedHand } from '../../shared/daily/run';
+import { pickedHand, rivalHand } from '../../shared/daily/run';
 import { Card } from '../card/Card';
 import type { CardFace } from '../card/cardModel';
-import { handFaces, rivalCredit } from '../faces';
+import { handFaces } from '../faces';
 import { Portrait } from '../ui';
 import type { Snapshot } from '../useRun';
 import { Header } from './Header';
 
 export function Versus({ day, snap, onStart }: { day: DayState; snap: Snapshot; onStart: () => void }) {
-  const theirs = handFaces(day.rival.hand);
+  const theirs = handFaces(rivalHand(snap.run));
   const mine = handFaces(pickedHand(snap.run));
   const [read, setRead] = useState<CardFace | null>(null);
   const row = (faces: CardFace[], who: string) => (
@@ -34,8 +34,7 @@ export function Versus({ day, snap, onStart }: { day: DayState; snap: Snapshot; 
             The {fighterName(day.rival.fighter)}
           </h1>
           <span className="dim" style={{ fontSize: 15 }}>
-            {rivalCredit(day.rival)}
-            {day.rival.author ? ", yesterday's best winning hand" : ''}
+            Their hand is the cards you left them and the ones they chose
           </span>
         </div>
         <div style={{ width: '100%' }}>

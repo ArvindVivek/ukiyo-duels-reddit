@@ -7,7 +7,6 @@ export const scheduler = new Hono();
 /**
  * The midnight cron (devvit.json scheduler.tasks.daily-post). The day is always our own UTC date
  * string, never when the job happened to fire, so a late or repeated run posts the right day once.
- * Creating the post also freezes the day's rival (yesterday's best winning hand).
  */
 scheduler.post('/daily-post', async (c) => {
   try {

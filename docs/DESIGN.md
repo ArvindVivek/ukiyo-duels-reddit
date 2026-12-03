@@ -9,17 +9,22 @@ Decisions made while porting, with the reason for each. Balance numbers are in `
 - **Unfair days reroll** to `ukiyo-daily:<date>:r<k>` from a committed table
   (`src/shared/daily/rerolls.ts`). The sim fails if the table drifts from the engine. The engine
   itself is never re-tuned.
-- **Offers come from the engine's pick3 draft, seat a**: 4 card rounds, then 2 ability rounds, at
-  the tournament kit's level 6 (Gilded), so every card shows its full effect from the first day.
+- **The draft is six like-for-like pairs** (`src/shared/daily/pairs.ts`, the engine's Give and
+  Take draft): 4 card pairs (at least two of weapons, never two shield or two heal pairs, which
+  the sim found stall), then 2 ability pairs, all shown from the
+  start. You choose in rounds 1, 3 and 5, the rival in 2, 4 and 6; the chooser keeps one card and
+  the other side gets the other. Pairs come from a fixed table where the sim found neither option
+  clearly better (at most 4 points of win rate), so each pick is about wait, combos and what you
+  hand the rival. Cards play at the tournament kit's level 6 (Gilded), so every card shows its
+  full effect from the first day.
 
 ## The rival
 
-- **The house rival** is one of the 8 portraits, chosen by seed, with the auto-drafted seat-b hand.
-  It plays with the engine's `chooseAction` at temperature 2.5 and no lookahead, which the sim
-  found keeps a typical player near an even fight.
-- **The community rival** is yesterday's best winning hand, tried best-first (up to 5 hands). The
-  first one that is fair on the new day is used, credited "Drafted by u/name". If none is fair, the
-  house hand is used. Once set, a day's rival is frozen so everyone fights the same hand.
+- **Today's rival** is one of the 8 portraits, chosen by seed: a look and a name. Its hand is the
+  cards it kept in its rounds plus the ones you passed it. It picks with the engine's auto-pick
+  (`rivalChoice`) and plays with the engine's `chooseAction` at temperature 2.5 and no lookahead,
+  which the sim found leaves a typical player a little ahead. The community side is the
+  leaderboard and the shared comments; there is no community-drafted rival.
 
 ## Trust
 
@@ -42,9 +47,10 @@ result screen lists each part in words ("14 health left × 40"), not as a formul
 
 ## Screens
 
-- **Splash (inline post, about 512px):** tap only, no scroll. It shows today's rival, who drafted
-  it, the player's streak, players today and one button. Once played, it shows the score and rank.
-- **Draft:** 3 large cards, tap to read, then "Take X". A 6-slot tray shows the hand filling up.
+- **Splash (inline post, about 512px):** tap only, no scroll. It shows today's rival, the
+  player's streak, players today and one button. Once played, it shows the score and rank.
+- **Draft:** 2 large cards, tap to read, then "Take X"; the rival's last pick is named. A 6-slot
+  tray shows the hand filling up.
 - **Versus:** both hands, tap any card to read it.
 - **Duel:** the rival's panel on top and yours at the bottom, with your 4 moves plus 6 cards. Tap
   to lift, tap again (or Play) to play. Playback follows the engine's `planTurn` beats at 0.7×

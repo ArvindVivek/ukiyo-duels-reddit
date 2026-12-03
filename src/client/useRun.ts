@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from 'react';
 import type { BattleAction, TurnOutcome } from '../shared/engine/turns';
 import type { DayState, Finish } from '../shared/api';
 import {
-  currentOffer,
+  currentPair,
   dailyFightSeed,
   phaseOf,
   pickCard,
@@ -42,7 +42,7 @@ function randomSeed(tag: string): string {
 }
 
 function rebuild(day: DayState, log: RunLog): Run {
-  const { run, error } = replayRun(day.seed, day.rival.hand, log);
+  const { run, error } = replayRun(day.seed, log);
   if (error) console.error(`ukiyo: server log did not replay: ${error}`);
   return run;
 }
@@ -55,10 +55,10 @@ const sameLog = (a: RunLog, b: RunLog) => JSON.stringify(a) === JSON.stringify(b
 
 /** A fresh run for the mode: ranked resumes the server's log; a guest gets the day's draft and fresh dice. */
 function freshRun(day: DayState, mode: Mode): Run {
-  if (mode === 'ranked') return day.run ? rebuild(day, day.run) : startRun(day.seed, day.rival.hand);
-  if (mode === 'guest') return startRun(day.seed, day.rival.hand, randomSeed('guest'));
+  if (mode === 'ranked') return day.run ? rebuild(day, day.run) : startRun(day.seed);
+  if (mode === 'guest') return startRun(day.seed, randomSeed('guest'));
   const seed = randomSeed('practice');
-  return startRun(seed, day.rival.hand, dailyFightSeed(seed));
+  return startRun(seed, dailyFightSeed(seed));
 }
 
 export class RunController {
@@ -90,7 +90,7 @@ export class RunController {
 
   async pick(choice: number): Promise<void> {
     const { run, mode, busy } = this.snap;
-    if (busy || phaseOf(run) !== 'draft' || choice < 0 || choice >= currentOffer(run).length) return;
+    if (busy || phaseOf(run) !== 'draft' || choice < 0 || choice >= currentPair(run).length) return;
     const round = run.log.picks.length;
     const error = pickCard(run, choice);
     if (error) {
@@ -153,10 +153,10 @@ export class RunController {
     const s = await api.state();
     if (isFail(s)) return;
     this.day = s;
-    this.set({ run: s.run ? rebuild(s, s.run) : startRun(s.seed, s.rival.hand), finish: s.finish });
+    this.set({ run: s.run ? rebuild(s, s.run) : startRun(s.seed), finish: s.finish });
   }
 
-  /** An unscored rematch: a new draft and new dice against the same rival hand. */
+  /** An unscored rematch: a new pair draft and new dice against the same rival. */
   practice(): void {
     this.set({ mode: 'practice', run: freshRun(this.day, 'practice') });
   }
