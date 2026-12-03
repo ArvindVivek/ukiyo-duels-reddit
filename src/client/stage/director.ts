@@ -25,6 +25,7 @@ import { LOADED_KEEP, LOADED_THROW, loadedKeep, loadedThrow, stageAbility, stage
 import { guardSigOf, mendSigOf } from "./cardLook";
 import { BOLT_LANDS, BOLT_RELEASE, DRAIN_LANDS_MS, GUARD_LEAD, TWIN_CUT_MS } from "./fx/spec";
 import { propClassOf } from "./props";
+import { STAGE_REVEAL_MS } from "./hudPlay";
 import { resolveKitCard } from "../../shared/engine/kit";
 import { getItem } from "../../shared/engine/items";
 import { attackDamage, beatStarts, PERK_LABEL, TIMELINE_MS, totalMs as beatsTotalMs, type BlowCue, type Exchange, type ShownPick, type TurnBeat } from "../../shared/engine/timeline";
@@ -185,7 +186,10 @@ const MOVE_NAME = { strike: "attack", guard: "defend", tend: "heal", gamble: "lu
 const MOVE_VERB = { strike: "attack", guard: "defend", tend: "heal", gamble: "take a lucky roll" } as const;
 
 export const planCues: PlanCues = (input) => {
-  const { beats, outcome, ids, hands, startHp } = input;
+  const { outcome, ids, hands, startHp } = input;
+  // Presentation only: the reveal of two played cards holds for STAGE_REVEAL_MS, not the engine's
+  // shorter beat, and every later beat starts that much later (beatStarts sums the stretched ms).
+  const beats = input.beats.map((b) => (b.phase === "reveal" && b.picks.length > 0 ? { ...b, ms: Math.max(b.ms, STAGE_REVEAL_MS) } : b));
   const reduced = input.reducedMotion === true;
   const total = beatsTotalMs(beats);
   const starts = beatStarts(beats);

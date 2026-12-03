@@ -7,6 +7,7 @@ import { daySeed } from '../../src/shared/daily/day';
 import { pickCard, playTurn, RIVAL, rivalHand, startRun, YOU, YOUR_PICKS } from '../../src/shared/daily/run';
 import { legalActions } from '../../src/shared/engine/turns';
 import { turnLengthMs, turnPlayback } from '../../src/client/stage/duelShow';
+import { STAGE_REVEAL_MS } from '../../src/client/stage/hudPlay';
 import { TUTORIAL_TURN } from '../../src/client/tutorial/script';
 
 /** Real time a playback takes at 60 frames a second, from its first tick to done. */
@@ -20,7 +21,8 @@ function realMs(pb: ReturnType<typeof turnPlayback>): number {
   return t;
 }
 
-type Turn = { planned: number; real: number; captions: string[] };
+/** Playback time the played cards appear, and the first die or blow number after them. */
+type Turn = { planned: number; real: number; captions: string[]; revealAt: number | null; clashAt: number | null };
 
 function playDays(): Turn[] {
   const out: Turn[] = [];
@@ -39,7 +41,9 @@ function playDays(): Turn[] {
         pb.subscribe((cue) => {
           if (cue.kind === 'caption') captions.push(cue.text);
         });
-        out.push({ planned: pb.plan.totalMs, real: realMs(pb), captions });
+        const revealAt = pb.plan.cues.find((c) => c.kind === 'reveal')?.at ?? null;
+        const clashAt = pb.plan.cues.find((c) => c.kind === 'dice' || c.kind === 'number')?.at ?? null;
+        out.push({ planned: pb.plan.totalMs, real: realMs(pb), captions, revealAt, clashAt });
       }
     }
   }
@@ -62,13 +66,19 @@ describe('duel turn pacing', () => {
   it('gives a typical turn several seconds to follow', () => {
     const sorted = turns.map((t) => t.real).sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)]!;
-    // Reveal, dice, wind-up, the hit and its number, the health bar and the settle each get their
-    // own beat: a plain exchange runs about 6 to 8 s, a typical turn about 9 (the source app's
-    // pace), never a 3 s blur. The crowdedest (two abilities and a knockout) stay near 20 s.
-    expect(median).toBeGreaterThanOrEqual(6000);
-    expect(sorted[0]).toBeGreaterThanOrEqual(5000);
-    expect(sorted.at(-1)).toBeLessThanOrEqual(22_000);
+    // Reveal (2 s on the stage), dice, wind-up, the hit and its number, the health bar and the
+    // settle each get their own beat: over these days a turn runs about 7 to 21 s, typically about
+    // 10.5, never a 3 s blur. The crowdedest (two abilities and a knockout) stay near 21 s.
+    expect(median).toBeGreaterThanOrEqual(9500);
+    expect(sorted[0]).toBeGreaterThanOrEqual(6500);
+    expect(sorted.at(-1)).toBeLessThanOrEqual(23_000);
     console.info(`turn length: min ${Math.round(sorted[0]!)} ms, median ${Math.round(median)} ms, max ${Math.round(sorted.at(-1)!)} ms over ${sorted.length} turns`);
+  });
+
+  it('holds the played cards for the whole stage reveal before any die or blow', () => {
+    const revealed = turns.filter((t) => t.revealAt !== null && t.clashAt !== null);
+    expect(revealed.length).toBeGreaterThan(20);
+    for (const t of revealed) expect(t.clashAt! - t.revealAt!).toBeGreaterThanOrEqual(STAGE_REVEAL_MS);
   });
 
   it('says "wait", never "rest", in what the turn says', () => {

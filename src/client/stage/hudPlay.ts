@@ -113,11 +113,17 @@ export const TITLE_TEXT: Record<TitleId, { text: string; line?: string; tone: 'g
  * drifts up and fades. At 1.3s it began fading the moment it appeared and was easy to miss.
  */
 export const NUMBER_MS = 1900;
+/**
+ * How long the stage plays the card reveal, longer than the engine's beat (TIMELINE_MS.reveal,
+ * 1.3s): the director stretches that beat to this and shifts every later beat by the difference,
+ * so the turn's order is unchanged. 2.0s gives each played card about 1.6s at full strength; at
+ * 1.3s the pair was readable for barely 1s, too short to take in two cards and the caption.
+ */
+export const STAGE_REVEAL_MS = Math.max(TIMELINE_MS.reveal, 2000);
 /** How long the played cards take to fade out (the `.reveal` transition in index.css). */
 export const REVEAL_FADE_MS = 320;
 /**
  * How long both played cards hold big in the middle before they fade: timed so the fade ends with
  * the reveal beat, and the clash (a guard going up, a blow, the dice) never plays behind a card.
- * At 1100 the fade ran 120ms into the next beat, over the first blow of a turn without dice.
  */
-export const REVEAL_HOLD_MS = TIMELINE_MS.reveal - REVEAL_FADE_MS;
+export const REVEAL_HOLD_MS = STAGE_REVEAL_MS - REVEAL_FADE_MS;

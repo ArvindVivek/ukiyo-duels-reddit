@@ -213,7 +213,7 @@ for (const size of [
           tick();
         }),
     );
-    expect(read.fullMs, 'both played cards held up to be read').toBeGreaterThanOrEqual(700);
+    expect(read.fullMs, 'both played cards held up to be read').toBeGreaterThanOrEqual(1500);
     expect(read.dice, 'a die shown on a turn that rolled none').toBe(0);
     await page.getByRole('button', { name: 'Skip' }).click();
     await expect(page.getByLabel('Turn 2')).toBeVisible({ timeout: 5000 });
