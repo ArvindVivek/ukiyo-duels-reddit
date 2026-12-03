@@ -63,7 +63,7 @@ export function Splash() {
             Can you beat the {name}?
           </div>
           <div className="dim" style={{ fontSize: 15 }}>
-            Split six pairs of cards with them, then duel
+            Keep one card, hand them the other: six rounds, then you duel
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -85,7 +85,7 @@ export function Splash() {
           <Play className="btn-icon" aria-hidden="true" /> {done ? 'See results' : day.run ? 'Continue' : 'Play'}
         </button>
         <span className="hint" style={{ fontSize: 13 }}>
-          {done ? 'A new rival arrives every day at midnight UTC.' : 'Draft your hand, then duel. One scored try a day.'}
+          {done ? 'A new rival arrives every day at midnight UTC.' : 'One scored try a day, the same rival for everyone.'}
         </span>
       </div>
     );
