@@ -165,11 +165,12 @@ test.describe('How to play', () => {
     await tutorialLaidOut(page);
     await dialog.getByRole('button', { name: /^Attack/ }).click();
     // The scripted turn is a real engine outcome where both Attack: each health bar drops by the
-    // number that floats up beside it, and that is the Attack card's 2.
+    // number that floats up beside it, and that is the Attack card's 2. The turn plays at the duel's
+    // own pace (cards, dice, wind-up, then the hits), so the first number lands several seconds in.
     for (const [who, name] of [['you', 'Your health'], ['rival', "The Ronin's health"]] as const) {
       const meter = dialog.getByRole('meter', { name });
       const float = dialog.locator(`.tut-fighter[data-who="${who}"] .tut-float`);
-      await expect(float).toHaveText('-2');
+      await expect(float).toHaveText('-2', { timeout: 12_000 });
       const max = Number(await meter.getAttribute('aria-valuemax'));
       await expect(meter).toHaveAttribute('aria-valuenow', String(max - 2));
     }

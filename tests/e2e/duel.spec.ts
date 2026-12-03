@@ -93,7 +93,8 @@ test('a turn plays out on its own, and Skip lands one at once', async ({ page })
   await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
   await expect(page.locator('.reveal-tag', { hasText: 'You' })).toBeVisible();
   await expect(page.locator('.reveal[data-side="near"] [aria-label^="Attack"]')).toBeVisible({ timeout: 4000 });
-  await expect(page.getByRole('button', { name: 'Pick a move' })).toBeVisible({ timeout: 10_000 });
+  // A turn plays at its full pace (about 6 to 10 s) plus the late grace.
+  await expect(page.getByRole('button', { name: 'Pick a move' })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByLabel('Turn 2')).toBeVisible();
 
   // Turn 2, skipped right away: the hand is back well before the turn could have played.
@@ -133,8 +134,10 @@ test('the last turn plays out on the stage before the result shows', async ({ pa
     }).observe(document.body, { subtree: true, childList: true, attributes: true });
   });
   // Early turns are skipped; once either side is low the turns play in full, so the last one is seen.
+  test.setTimeout(150_000);
   let sawEnd = false;
-  const deadline = Date.now() + 70_000;
+  let endAt = 0;
+  const deadline = Date.now() + 120_000;
   while (Date.now() < deadline && !(await over.isVisible())) {
     if (await waiting.isVisible()) {
       const low = (await lowest()) <= 8;
@@ -152,17 +155,19 @@ test('the last turn plays out on the stage before the result shows', async ({ pa
       await shot(page, `${test.info().project.name}-${vp.width}x${vp.height}-duel-ko`);
       await expectNoOverlap(page);
       await expect(page.locator('.duel-bars .portrait[data-seen][data-img="in"]')).toHaveCount(2);
-      // The rolls sit clear of the two played cards and their names, even in a short phone's window.
-      const rolls = await page.evaluate(() => {
-        const boxes = (sel: string) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
-        const cards = boxes('.reveal');
-        const dice = boxes('.die-chip');
-        const covered = dice.filter((d) => cards.some((c) => d.left < c.right - 0.5 && c.left < d.right - 0.5 && d.top < c.bottom - 0.5 && c.top < d.bottom - 0.5));
-        return { dice: dice.length, cards: cards.length, covered: covered.length };
-      });
-      expect(rolls.cards, 'played cards on the stage at the knockout').toBe(2);
-      expect(rolls.dice, 'rolls on the stage at the knockout').toBeGreaterThan(0);
-      expect(rolls.covered, 'rolls covering a played card').toBe(0);
+      // By the blows the played cards and the roll read-outs have left the stage: nothing sits over
+      // the fighters or a hit's number (at 360x640 a roll once covered the crit's number).
+      const left = await page.evaluate(() => ({
+        cards: [...document.querySelectorAll('.reveal')].filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length,
+        dice: document.querySelectorAll('.dice-who').length,
+      }));
+      expect(left.cards, 'played cards still over the stage at the knockout').toBe(0);
+      expect(left.dice, 'rolls still over the stage at the knockout').toBe(0);
+      // Skip on the knockout's last frame goes straight to the result.
+      endAt = Date.now();
+      await skip.click({ timeout: 2000 }).catch(() => undefined);
+      await expect(over).toBeVisible({ timeout: 3000 });
+      expect(Date.now() - endAt, 'Skip ended the knockout hold').toBeLessThan(1500);
     }
     await page.waitForTimeout(100);
   }
@@ -170,6 +175,68 @@ test('the last turn plays out on the stage before the result shows', async ({ pa
   expect(sawEnd, 'the knockout was never on screen').toBe(true);
   expect(await page.locator('html').getAttribute('data-move-after-ko'), 'the action bar offered a move after the knockout').toBeNull();
 });
+
+for (const size of [
+  { project: 'phone', width: 390, height: 844 },
+  { project: 'popup', width: 717, height: 640 }, // Reddit's desktop pop-up
+]) {
+  test(`a turn reads beat by beat at ${size.width}x${size.height}`, async ({ page }) => {
+    test.skip(test.info().project.name !== size.project, 'one project per size');
+    await page.setViewportSize(size);
+    await toDuel(page);
+    await expect(page.locator('.duel-loading')).toHaveAttribute('data-done', '', { timeout: 15_000 });
+    const tag = `beats-${size.width}x${size.height}`;
+    // Turn 1 skipped (the rival's smoke hides them), then a weapon card (one that can crit) on
+    // turn 2, so the turn throws a die and lands a hit.
+    await playAttack(page);
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await expect(page.getByLabel('Turn 2')).toBeVisible({ timeout: 5000 });
+    await page.getByRole('group', { name: 'Your cards' }).getByRole('button', { name: /crit on/ }).first().click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    // While the turn plays, the action bar is no panel over the stage: only the caption's own pill
+    // and a small Skip, still a full tap.
+    const plate = await page.locator('.duel-plate').evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(plate, 'the action bar draws no panel mid-turn').toBe('rgba(0, 0, 0, 0)');
+    const skip = (await page.getByRole('button', { name: 'Skip' }).boundingBox())!;
+    expect(skip.height).toBeGreaterThanOrEqual(43.5);
+    expect(skip.width).toBeLessThan(120);
+    await shot(page, `${tag}-1-reveal`);
+
+    // The dice: each lands in its thrower's corner after the played cards have gone.
+    await expect(page.locator('.dice-who').first()).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(450);
+    await shot(page, `${tag}-2-dice`);
+    const cardsUp = await page.locator('.reveal').evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length);
+    expect(cardsUp, 'played cards still up when the dice land').toBe(0);
+    // Each roll in its thrower's corner of the stage window: theirs upper right, yours lower left,
+    // never stacked on each other over the fighters.
+    const rolls = await page.evaluate(() => {
+      const mid = document.querySelector('.duel-mid')!.getBoundingClientRect();
+      const at = (side: string) => {
+        const r = document.querySelector(`.dice-who[data-side="${side}"]`)?.getBoundingClientRect();
+        return r ? { x: (r.left + r.right) / 2 - mid.left, y: (r.top + r.bottom) / 2 - mid.top, top: r.top, bottom: r.bottom } : null;
+      };
+      return { w: mid.width, h: mid.height, far: at('far'), near: at('near') };
+    });
+    expect(rolls.far ?? rolls.near, 'a roll on the stage').not.toBeNull();
+    if (rolls.far) expect([rolls.far.x > rolls.w / 2, rolls.far.y < rolls.h / 2], "their roll's corner").toEqual([true, true]);
+    if (rolls.near) expect([rolls.near.x < rolls.w / 2, rolls.near.y > rolls.h / 2], "your roll's corner").toEqual([true, true]);
+    if (rolls.far && rolls.near) expect(rolls.far.bottom, 'the two rolls stack').toBeLessThanOrEqual(rolls.near.top);
+    // Gone before the blows, so a roll never covers a hit's number.
+    await expect(page.locator('.dice-who')).toHaveCount(0, { timeout: 3000 });
+
+    // The hit: its number over the fighter who took it.
+    await expect(page.locator('.dn').first()).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(250);
+    await shot(page, `${tag}-3-impact`);
+    await expectNoOverlap(page);
+
+    // The settle, then the hand comes back.
+    await page.waitForTimeout(1600);
+    await shot(page, `${tag}-4-settle`);
+    await expect(page.getByRole('button', { name: 'Pick a move' })).toBeVisible({ timeout: 25_000 });
+  });
+}
 
 /**
  * Every control on the duel screen can be tapped: it is at least 44px each way, it shares no pixel
@@ -339,15 +406,18 @@ test('without WebGL the duel plays on the 2D stage', async ({ page }) => {
   await toDuel(page);
   await expect(page.getByTestId('stage-2d')).toBeVisible();
   await expect(page.locator('.duel-stage canvas')).toHaveCount(0);
-  // A turn plays out on its own within its pace: about 2 to 3.5 s, never past 5.
+  // A turn plays out on its own at its full planned pace (several seconds, so each beat can be
+  // followed), never squeezed shorter and never stretched past its plan and the late grace.
   const t0 = Date.now();
   await playAttack(page);
   await expect(page.locator('.reveal-tag', { hasText: 'You' })).toBeVisible();
+  const planned = Number(await page.locator('.screen.duel').getAttribute('data-turn-ms'));
+  expect(planned, 'a turn several seconds long').toBeGreaterThanOrEqual(5000);
   await page.waitForTimeout(1200);
   await shot(page, 'fallback-2d-mid');
-  await expect(page.getByRole('button', { name: 'Pick a move' })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('button', { name: 'Pick a move' })).toBeVisible({ timeout: planned + 5000 });
   const took = Date.now() - t0;
-  expect(took).toBeGreaterThan(1500);
-  expect(took).toBeLessThan(5000);
+  expect(took).toBeGreaterThan(planned - 300);
+  expect(took).toBeLessThan(planned + 2500);
   expect(stageChunks).toEqual([]);
 });
