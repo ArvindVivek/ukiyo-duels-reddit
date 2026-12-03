@@ -115,6 +115,39 @@ for (const size of SIZES) {
   });
 }
 
+test('pop-up result card hugs its content, with no empty band', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'sizes are set here, one project is enough');
+  await page.setViewportSize({ width: 717, height: 640 });
+  await mockApi(page, { finished: 'win' });
+  await page.goto('/game.html');
+  await expect(page.getByRole('heading', { name: 'Victory!' })).toBeVisible();
+  await page.waitForTimeout(1100);
+  const band = await page.evaluate(() => {
+    const card = document.querySelector('.rs-card')!;
+    const last = card.lastElementChild!;
+    return card.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+  });
+  expect(band, 'px between the last child and the card bottom').toBeLessThanOrEqual(24);
+});
+
+test('a phone on its side is asked to turn upright', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'sizes are set here, one project is enough');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await mockApi(page);
+  await page.goto('/game.html');
+  const notice = page.getByText('Turn your phone upright');
+  await expect(notice).toBeVisible();
+  const covers = await page.getByTestId('rotate-notice').evaluate((e) => {
+    const b = e.getBoundingClientRect();
+    return b.width >= window.innerWidth && b.height >= window.innerHeight;
+  });
+  expect(covers).toBe(true);
+  await shot(page, 'rotate-notice');
+  // Upright again: the notice goes away.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(notice).toBeHidden();
+});
+
 test('full screen: How to play and the draft', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop', 'one project is enough');
   await page.setViewportSize({ width: 1920, height: 1080 });
