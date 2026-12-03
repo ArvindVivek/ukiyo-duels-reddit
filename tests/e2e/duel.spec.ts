@@ -2,6 +2,7 @@
 // bands never overlap the caption band at a small phone, a tall phone and a laptop, and a browser
 // without WebGL gets the 2D duel (and never downloads the 3D stage).
 import { expect, test, type Page } from '@playwright/test';
+import { draftToVersus } from './draftHelpers';
 import { mockApi } from './mockApi';
 
 const SHOTS = process.env.E2E_SHOTS;
@@ -18,15 +19,8 @@ async function shot(page: Page, name: string) {
 async function toDuel(page: Page) {
   await mockApi(page);
   await page.goto('/game.html');
-  // Take the first card each round until the versus screen offers the duel.
-  const start = page.getByRole('button', { name: 'Start the duel' });
-  for (let i = 0; i < 12; i++) {
-    const take = page.getByRole('button', { name: /^Take /, disabled: false });
-    await expect(take.or(start)).toBeVisible();
-    if (await start.isVisible()) break;
-    await take.click();
-  }
-  await start.click();
+  await draftToVersus(page);
+  await page.getByRole('button', { name: 'Start the duel' }).click();
   await expect(page.getByRole('button', { name: 'Pick a move' })).toBeDisabled();
 }
 

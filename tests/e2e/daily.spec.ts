@@ -2,6 +2,7 @@
 // Every screen must fit the viewport with no page scroll; screenshots go to E2E_SHOTS when set.
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './mockApi';
+import { draftToVersus } from './draftHelpers';
 
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -10,7 +11,8 @@ test.use({ launchOptions: { args: ['--enable-gpu', '--use-angle=metal', '--ignor
 
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
-  await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${name}.png` });
+  const vp = page.viewportSize()!;
+  await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${vp.width}x${vp.height}-${name}.png` });
 }
 
 /** Nothing on screen spills past the viewport, and the page itself never scrolls. */
@@ -30,19 +32,6 @@ async function fits(page: Page) {
   });
   expect(r.bad).toEqual([]);
   expect(r.scroll).toBeLessThanOrEqual(0);
-}
-
-/** Takes cards until the draft hands over to the versus screen, picking the second card once. */
-async function draftAll(page: Page) {
-  const start = page.getByRole('button', { name: 'Start the duel' });
-  for (let i = 0; i < 12; i++) {
-    const take = page.getByRole('button', { name: /^Take /, disabled: false });
-    await expect(take.or(start)).toBeVisible();
-    if (await start.isVisible()) break;
-    if (i === 1) await page.getByRole('group', { name: 'Cards on offer' }).getByRole('button').nth(1).click();
-    await take.click();
-  }
-  await expect(start).toBeVisible();
 }
 
 async function duelToEnd(page: Page, opts: { shotMid?: boolean } = {}) {
@@ -82,6 +71,7 @@ test('splash fits the inline post', async ({ page }) => {
   await page.setViewportSize({ width: vp.width, height: 512 });
   await page.goto('/splash.html');
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(page.getByText(/Keep one card, hand them the other/)).toBeVisible();
   await expect(page.getByText('4-day streak')).toBeVisible();
   await fits(page);
   await page.waitForTimeout(400); // let the fade-in finish before the picture
@@ -93,14 +83,16 @@ test('ranked daily: draft, versus, duel, result', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)));
   await mockApi(page);
   await page.goto('/game.html');
-  await expect(page.getByRole('heading', { name: /^Pick 1 of \d$/ })).toBeVisible();
-  await expect(page.getByText('Card 1 of 4')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Round 1 of 6' })).toBeVisible();
+  await expect(page.getByText(/Your pick 1 of 3/)).toBeVisible();
   await page.getByRole('group', { name: 'Cards on offer' }).getByRole('button').nth(1).click();
   await fits(page);
   await shot(page, 'draft');
 
-  await draftAll(page);
+  await page.getByRole('button', { name: /^Keep / }).click();
+  await draftToVersus(page, [1, 0]);
   await expect(page.getByRole('heading', { name: /^The / })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Their hand' }).getByRole('button')).toHaveCount(6);
   await fits(page);
   await shot(page, 'versus');
   await page.getByRole('button', { name: 'Start the duel' }).click();
@@ -122,7 +114,7 @@ test('ranked daily: draft, versus, duel, result', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Shared to comments' })).toBeDisabled();
 
   await page.getByRole('button', { name: /Practice rematch/ }).click();
-  await expect(page.getByRole('heading', { name: /^Pick 1 of \d$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Round 1 of 6' })).toBeVisible();
   await expect(page.getByText('Practice, not scored')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -139,10 +131,11 @@ test('a finished day opens on the result', async ({ page }) => {
 
 test('logged out: plays the day unsaved and offers login', async ({ page }) => {
   test.skip(test.info().project.name !== 'phone', 'one size is enough for the guest path');
-  await mockApi(page, { loggedIn: false, community: false });
+  await mockApi(page, { loggedIn: false });
   await page.goto('/game.html');
   await expect(page.getByText('Guest, not saved')).toBeVisible();
-  await draftAll(page);
+  await draftToVersus(page);
+  await expect(page.getByRole('button', { name: 'Start the duel' })).toBeVisible();
   await page.getByRole('button', { name: 'Start the duel' }).click();
   await duelToEnd(page);
   await expect(page.getByRole('button', { name: 'Log in to save your score' })).toBeVisible();
