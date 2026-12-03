@@ -178,6 +178,9 @@ function Stage(props: StageProps) {
   return quality === "low" ? null : <Post runtime={rt} quality={quality} />;
 }
 
+/** A landscape canvas's bloom: 60% of the strength and a tighter spread (0.7 on a phone). */
+const WIDE_BLOOM = { intensity: 0.6, radius: 0.5 };
+
 /**
  * Bloom on the effects only (the lit scene stays under the threshold), then the clean finish, with
  * the crit cut scene's grade, impact frame and kick fed from the model each frame. The composer draws
@@ -187,6 +190,9 @@ function Stage(props: StageProps) {
  */
 function Post({ runtime, quality }: { runtime: { readonly current: StageRuntime | null }; quality: Quality }) {
   const finish = useMemo(() => new FinishEffect(), []);
+  // The mip blur spreads by a share of the canvas, so on a landscape screen the knockout's ring and
+  // flash glowed across a third of it: softer and tighter there (WIDE_BLOOM), a phone's look unchanged.
+  const wide = useThree((s) => s.size.width > s.size.height * 1.2);
   useFrame(() => {
     const r = runtime.current;
     if (!r) return;
@@ -197,7 +203,7 @@ function Post({ runtime, quality }: { runtime: { readonly current: StageRuntime 
   });
   return (
     <EffectComposer frameBufferType={HalfFloatType} multisampling={4}>
-      <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={quality === "high" ? 1.1 : 0.9} radius={0.7} />
+      <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={(quality === "high" ? 1.1 : 0.9) * (wide ? WIDE_BLOOM.intensity : 1)} radius={wide ? WIDE_BLOOM.radius : 0.7} />
       <primitive object={finish} />
     </EffectComposer>
   );
