@@ -436,4 +436,6 @@
 /* Versus likewise: rival, hands and the start button sit together in the middle of the height. */
 .vs[data-layout='wide'] .vs-body { flex: 0 1 auto; margin-top: auto; }
 .vs[data-layout='wide'] .vs-start { margin-top: 24px; margin-bottom: auto; }
-.rs:not([data-layout='phone']) .rs-card { flex: 0 1 auto; min-height: min(520px, 70dvh); }
+.rs:not([data-layout='phone']) .rs-card { flex: 0 1 auto; }
+/* Only the wide layout reserves height; compact and phone cards hug their content. */
+.rs[data-layout='wide'] .rs-card { min-height: min(520px, 70dvh); }
