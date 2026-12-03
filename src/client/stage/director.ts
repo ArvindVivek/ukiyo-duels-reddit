@@ -354,7 +354,7 @@ export const planCues: PlanCues = (input) => {
       case "second-wind":
         return `all ${owner(s).toLowerCase()} cards are ready, and ${subject(s).toLowerCase()} heal ${n}`;
       case "focus":
-        return n > 0 ? `${owner(s).toLowerCase()} longest-resting card plays now, for ${n} more` : `${owner(s).toLowerCase()} longest-resting card plays now`;
+        return n > 0 ? `${owner(s).toLowerCase()} longest-waiting card plays now, for ${n} more` : `${owner(s).toLowerCase()} longest-waiting card plays now`;
       case "whetstone":
         return `${owner(s).toLowerCase()} best weapon swings for ${n} more, then waits`;
       case "frost":
@@ -879,7 +879,7 @@ export const planCues: PlanCues = (input) => {
           }
           if (kit && hasTrait(kit, "chill")) {
             put(l + 100, { kind: "fx", fx: "chill", from: a, to: d, intensity: 1 });
-            if (standing(d)) rider += `. ${owner(d)} weapons rest ${CHILL_TURNS === 1 ? "1 more turn" : `${CHILL_TURNS} more turns`}`;
+            if (standing(d)) rider += `. ${owner(d)} weapons wait ${CHILL_TURNS === 1 ? "1 more turn" : `${CHILL_TURNS} more turns`}`;
           }
           // The drain's ribbon and heal play in the mend beat after the blows (the life arrives there).
           if (kit && hasTrait(kit, "drain") && !drainedLater(a)) put(l + 100, { kind: "fx", fx: "lifesteal", from: a, to: d, intensity: 1 });
