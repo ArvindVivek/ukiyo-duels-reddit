@@ -7,7 +7,10 @@
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: rgb(14 10 8 / 0.94);
+  /* Nearly opaque plus a heavy blur: the screen behind reads as a dim shape, never as words. */
+  background: rgb(14 10 8 / 0.97);
+  backdrop-filter: blur(14px) saturate(0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(0.6);
   animation: fade-in 200ms ease both;
 }
 .tut-sheet {
