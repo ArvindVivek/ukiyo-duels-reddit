@@ -74,9 +74,15 @@
 .vs-row .cs-hand {
   --w: clamp(44px, min((min(100vw, 560px) - 64px) / 6, 10.5dvh), 96px);
 }
+/* The panel keeps one height for the hint and for any card, so nothing shifts when a card is
+   tapped. 112px is a phone's longest read-out: the name and chips, three lines of what the card
+   does, two of bonus. */
 .vs-read {
   padding: 8px 12px;
-  min-height: 74px;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .vs-hint {
   display: block;
@@ -126,7 +132,7 @@
   --w: clamp(60px, min((min(100vw, 1600px) * 0.6 - 60px) / 6, 15dvh), 160px);
 }
 .vs[data-layout='wide'] .vs-read {
-  min-height: 96px;
+  min-height: 104px;
   padding: 12px 16px;
 }
 .vs[data-layout='wide'] .vs-reading-name {
@@ -203,6 +209,18 @@
   background: var(--hud-panel-2);
   border-radius: 12px;
 }
+.rs-sub {
+  font-size: 15px;
+}
+.rs-note {
+  font-size: 13px;
+  text-align: left;
+}
+/* Balanced lines: beside the rematch button the note is narrow, and its last word hung alone. */
+.rs-share-note {
+  font-size: 13px;
+  text-wrap: balance;
+}
 .rs-next {
   margin: 0;
   font-size: 15px;
@@ -229,6 +247,28 @@
   }
   .rs-card {
     gap: 6px;
+  }
+  /* A short phone (360x640): the portrait sits beside the verdict and the scoring note steps aside,
+     so the whole breakdown shows instead of scrolling inside its box with a line cut in half. */
+  .rs[data-layout='phone'] .rs-card {
+    padding-block: 8px;
+  }
+  .rs[data-layout='phone'] .rs-top {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 10px;
+  }
+  .rs[data-layout='phone'] .rs-top .portrait,
+  .rs[data-layout='phone'] .rs-top img {
+    max-width: 40px;
+    max-height: 40px;
+  }
+  .rs[data-layout='phone'] .rs-sub {
+    flex-basis: 100%;
+  }
+  .rs[data-layout='phone'] .rs-note {
+    display: none;
   }
   .vs[data-layout='phone'] .vs-rival .portrait,
   .vs[data-layout='phone'] .vs-rival img {
@@ -272,12 +312,67 @@
   }
 }
 
-/* Wide: verdict and score on the left, the breakdown or board on the right, the buttons side by side. */
+/* Compact (Reddit's desktop pop-up): one column at full width. The rival in one short row, then the
+   two hands as rows of six sized from the height left, the reading panel, and Start. */
+.screen.vs[data-layout='compact'] {
+  max-width: 920px;
+}
+.vs[data-layout='compact'] .vs-body {
+  justify-content: space-between;
+  gap: 8px;
+}
+.vs[data-layout='compact'] .vs-rival {
+  flex-direction: row;
+  text-align: left;
+  gap: 14px;
+}
+.vs[data-layout='compact'] .vs-rival .center {
+  align-items: flex-start;
+}
+.vs[data-layout='compact'] .vs-name {
+  font-size: clamp(26px, 5dvh, 40px);
+}
+.vs[data-layout='compact'] .vs-hands {
+  gap: 8px;
+}
+.vs[data-layout='compact'] .vs-row {
+  justify-content: center;
+  gap: 10px;
+}
+/* 370px is everything on the screen but the two rows of cards; 3.1 is two card heights and the lift
+   of a tapped card. */
+.vs[data-layout='compact'] .vs-row .cs-hand {
+  --w: clamp(48px, min((min(100vw, 920px) - 90px) / 6, (100dvh - 370px) / 3.1), 128px);
+}
+/* The reading panel at the draft's compact type sizes (the pop-up is read from a desk, and the base
+   12px is a phone's). 92px holds a card's three rows, so the panel is the same height for the hint
+   and for any card: nothing shifts when one is tapped. */
+.vs[data-layout='compact'] .vs-read {
+  min-height: 92px;
+}
+.vs[data-layout='compact'] .vs-read .dr-stat,
+.vs[data-layout='compact'] .vs-read .dr-bonus {
+  font-size: 14px;
+}
+.vs[data-layout='compact'] .vs-read .dr-effect,
+.vs[data-layout='compact'] .vs-hint {
+  font-size: 15px;
+}
+.vs[data-layout='compact'] .vs-start {
+  align-self: center;
+  max-width: 520px;
+}
+
+/* Compact and wide: verdict and score on the left, the breakdown or board on the right, the buttons
+   side by side. */
+.screen.rs[data-layout='compact'] {
+  max-width: 920px;
+}
 .screen.rs[data-layout='wide'] {
   max-width: 1040px;
   padding: 14px 24px 18px;
 }
-.rs[data-layout='wide'] .rs-card {
+.rs:not([data-layout='phone']) .rs-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   grid-template-rows: auto auto auto;
@@ -288,41 +383,57 @@
   column-gap: 32px;
   padding: 20px 28px;
 }
-.rs[data-layout='wide'] .rs-top {
+.rs:not([data-layout='phone']) .rs-top {
   grid-area: top;
   align-self: end;
 }
-.rs[data-layout='wide'] .rs-score {
+.rs:not([data-layout='phone']) .rs-score {
   grid-area: score;
 }
-.rs[data-layout='wide'] .rs-next {
+.rs:not([data-layout='phone']) .rs-next {
   grid-area: next;
   align-self: start;
   font-size: 16px;
 }
-.rs[data-layout='wide'] .rs-detail {
+.rs:not([data-layout='phone']) .rs-detail {
   grid-area: detail;
   align-self: stretch;
   justify-content: center;
 }
-.rs[data-layout='wide'] .rs-verdict {
+.rs:not([data-layout='phone']) .rs-verdict {
   font-size: clamp(40px, 7dvh, 60px);
 }
-.rs[data-layout='wide'] .rs-total {
+.rs:not([data-layout='phone']) .rs-total {
   font-size: clamp(56px, 10dvh, 88px);
 }
-.rs[data-layout='wide'] .rs-actions {
+.rs:not([data-layout='phone']) .rs-actions {
   flex-direction: row;
   align-items: flex-start;
 }
-.rs[data-layout='wide'] .rs-actions > * {
+.rs:not([data-layout='phone']) .rs-actions > * {
   flex: 1 1 0;
 }
 
-/* Wide: the card keeps to its content and the whole result sits centered in the height. */
-.rs[data-layout='wide'] .rs-card { margin-top: auto; }
-.rs[data-layout='wide'] .rs-actions { margin-bottom: auto; }
+/* Compact: the same two columns in less room. */
+.rs[data-layout='compact'] .rs-card {
+  column-gap: 20px;
+  row-gap: 10px;
+  padding: 14px 16px;
+}
+.rs[data-layout='compact'] .rs-verdict {
+  font-size: clamp(30px, 6dvh, 44px);
+}
+.rs[data-layout='compact'] .rs-total {
+  font-size: clamp(44px, 9dvh, 64px);
+}
+.rs[data-layout='compact'] .rs-next {
+  font-size: 15px;
+}
+
+/* Compact and wide: the card keeps to its content and the whole result sits centered in the height. */
+.rs:not([data-layout='phone']) .rs-card { margin-top: auto; }
+.rs:not([data-layout='phone']) .rs-actions { margin-bottom: auto; }
 /* Versus likewise: rival, hands and the start button sit together in the middle of the height. */
 .vs[data-layout='wide'] .vs-body { flex: 0 1 auto; margin-top: auto; }
 .vs[data-layout='wide'] .vs-start { margin-top: 24px; margin-bottom: auto; }
-.rs[data-layout='wide'] .rs-card { flex: 0 1 auto; min-height: min(520px, 70dvh); }
+.rs:not([data-layout='phone']) .rs-card { flex: 0 1 auto; min-height: min(520px, 70dvh); }

@@ -1,6 +1,6 @@
 // Before the duel: who the rival is and both drafted hands face up. Tap any card to read it.
-// A phone stacks rival, hands and the reading line in one column; a wide screen puts the rival on
-// the left and the two hands on the right, both using the full height.
+// A phone and the compact layout (Reddit's desktop pop-up) stack rival, hands and the reading line
+// in one column; a wide screen puts the rival on the left and the two hands on the right.
 import { useState } from 'react';
 import { Hourglass, Swords } from 'lucide-react';
 import type { DayState } from '../../shared/api';
@@ -39,7 +39,7 @@ export function Versus({ day, snap, onStart }: { day: DayState; snap: Snapshot; 
       <Header day={day} mode={snap.mode} />
       <div className="vs-body">
         <div className="vs-rival">
-          <Portrait fighter={day.rival.fighter} size={mode === 'wide' ? 168 : 96} />
+          <Portrait fighter={day.rival.fighter} size={mode === 'wide' ? 168 : mode === 'compact' ? 72 : 96} />
           <div className="center" style={{ gap: 2 }}>
             <span className="eyebrow">Today's rival</span>
             <h1 className="display vs-name">The {name}</h1>

@@ -101,7 +101,7 @@ export function Result({
         <h1 className="display pop-in rs-verdict" style={{ color: won ? 'var(--hud-gold)' : 'var(--hud-text)' }}>
           {won ? 'Victory!' : 'Defeated'}
         </h1>
-        <span className="dim" style={{ fontSize: 15 }}>
+        <span className="dim rs-sub">
           {won ? `You beat the ${rival}` : `The ${rival} won this one`}
           {result ? ` in ${result.turns} turn${result.turns === 1 ? '' : 's'}` : ''}
         </span>
@@ -159,9 +159,7 @@ export function Result({
             <MessageSquare className="btn-icon" aria-hidden="true" /> {shared ? 'Shared to comments' : 'Share to comments'}
           </button>
           {!shared && (
-            <span className="hint" style={{ fontSize: 13 }}>
-              Posts your result as a comment: "{preview}"
-            </span>
+            <span className="hint rs-share-note">Posts your result as a comment: "{preview}"</span>
           )}
         </div>
       )}
@@ -208,9 +206,7 @@ function ScoreParts({ score }: { score: Score | null }) {
         <span className="gold">Total</span>
         <strong className="gold">{formatScore(score.total)}</strong>
       </div>
-      <span className="hint" style={{ textAlign: 'left', fontSize: 13 }}>
-        A win scores more with more health left and fewer turns used. A loss scores the damage you dealt.
-      </span>
+      <span className="hint rs-note">A win scores more with more health left and fewer turns used. A loss scores the damage you dealt.</span>
     </div>
   );
 }

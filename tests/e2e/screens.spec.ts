@@ -1,6 +1,6 @@
-// Versus and the result at phone, wide and full-screen sizes: both fill the height, nothing spills
-// past the viewport, and the result reads right for a win and for a loss. The full-screen size also
-// pictures How to play and the draft. Pictures go to E2E_SHOTS when set.
+// Versus and the result at phone, Reddit pop-up, wide and full-screen sizes: both fill the height,
+// nothing spills past the viewport, and the result reads right for a win and for a loss. The
+// full-screen size also pictures How to play and the draft. Pictures go to E2E_SHOTS when set.
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './mockApi';
 import { draftToVersus } from './draftHelpers';
@@ -10,7 +10,9 @@ const SHOTS = process.env.E2E_SHOTS;
 test.use({ launchOptions: { args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] } });
 
 const SIZES = [
+  { width: 360, height: 640 },
   { width: 390, height: 844 },
+  { width: 717, height: 640 }, // Reddit's desktop pop-up
   { width: 1280, height: 800 },
   { width: 1920, height: 1080 },
 ];
@@ -62,10 +64,25 @@ for (const size of SIZES) {
       if (size.width < 600) await fillsHeight(page, '.vs-start');
       await page.waitForTimeout(400);
       await shot(page, 'versus');
+      // Where everything sits before a card is read: the two rows of cards, the panel, the button.
+      const places = () =>
+        page.evaluate(() => [...document.querySelectorAll('.vs-row, .vs-read, .vs-start')].map((e) => `${Math.round(e.getBoundingClientRect().top)}-${Math.round(e.getBoundingClientRect().bottom)}`).join(' '));
+      const before = await places();
       await page.getByRole('group', { name: 'Their hand' }).getByRole('button').nth(1).click();
       await expect(page.locator('.vs-reading-name')).toBeVisible();
       await fits(page);
       await shot(page, 'versus-read');
+      // Reading a card moves nothing: the panel is already the height of the longest read-out.
+      for (const group of ['Their hand', 'Your hand']) {
+        const buttons = page.getByRole('group', { name: group }).getByRole('button');
+        await expect(buttons).toHaveCount(6);
+        for (let i = 0; i < 6; i++) {
+          await buttons.nth(i).click();
+          const name = await page.locator('.vs-reading-name').textContent();
+          expect(await places(), `the layout moved when ${name} was read`).toBe(before);
+        }
+      }
+      await fits(page);
     });
 
     for (const outcome of ['win', 'loss'] as const) {
@@ -78,6 +95,10 @@ for (const size of SIZES) {
         await fits(page);
         // A phone's result card fills the height; a wide one sits centered at its own size.
         if (size.width < 600) await fillsHeight(page, '.rs-actions');
+        // The breakdown shows whole: its box may scroll for a long board, never for the score.
+        const hidden = await page.locator('.rs-box').evaluate((e) => e.scrollHeight - e.clientHeight);
+        expect(hidden, 'px of the score breakdown hidden below its box').toBeLessThanOrEqual(1);
+        await expect(page.locator('.rs-box').getByText('Total')).toBeInViewport({ ratio: 1 });
         await shot(page, `result-${outcome}`);
       });
     }
