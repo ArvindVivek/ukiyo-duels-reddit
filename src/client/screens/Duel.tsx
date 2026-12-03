@@ -21,7 +21,8 @@ import type { RunController, Snapshot } from '../useRun';
 import { createPlayback } from '../stage/clock';
 import type { Playback, Quality, Side, StageWindow } from '../stage/contracts';
 import { planIntro } from '../stage/director';
-import { arenaFor, stageFighters, statusesFor, TURN_BUDGET_MS, turnPlayback } from '../stage/duelShow';
+import { arenaFor, LATE_GRACE_MS, stageFighters, statusesFor, turnPlayback } from '../stage/duelShow';
+import { TIMELINE_MS } from '../../shared/engine/timeline';
 import { createHudStore, EMPTY_PLAY, NUMBER_MS, REVEAL_HOLD_MS, TITLE_TEXT, type HudPlay, type ShownDie, type ShownNumber } from '../stage/hudPlay';
 import { hasWebGL } from '../stage/webgl';
 
@@ -44,8 +45,14 @@ const shakeClass = (hits: number) => (hits > 0 ? (hits % 2 === 1 ? 'shake' : 'sh
 const END_HOLD_MS = 900;
 /** Below this frame rate the stage steps its quality down a notch (checked once a second). */
 const SLOW_FPS = 20;
-/** How far past its budget a turn may run (a slow device) before it lands as if skipped. */
-const LATE_GRACE_MS = 1500;
+/**
+ * A die's chip shows once the 3D die has landed on its face (the tumble), never at the throw: the
+ * stage shows the roll, the chip then reads the face out beside its thrower for as long as the die
+ * holds it up (the face hold), and is gone before the wind-up, so it never sits over a hit's number.
+ */
+const DIE_LANDS_MS = TIMELINE_MS.tumble;
+const DIE_READ_MS = TIMELINE_MS.faceHold;
+const NO_MARKS = { gone: false, cinema: false, titleOn: false, landed: '' };
 
 type Showing = {
   playback: Playback;
@@ -184,7 +191,7 @@ const PIPS: Record<number, [number, number][]> = {
 function DieChip({ die }: { die: ShownDie }) {
   const tone = die.read?.tone ?? 'plain';
   return (
-    <span className="die-chip pop-in" data-tone={tone}>
+    <span className="die-chip" data-tone={tone}>
       <svg viewBox="0 0 40 40" className="die-face" aria-hidden="true">
         <rect x="2" y="2" width="36" height="36" rx="8" fill="#fff6e0" stroke="#15100d" strokeWidth="3" />
         {(PIPS[die.face] ?? []).map(([x, y], i) => (
@@ -231,8 +238,9 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const [peek, setPeek] = useState<string | null>(null);
   const [showing, setShowing] = useState<Showing | null>(null);
   const [clear, setClear] = useState<StageWindow | undefined>(undefined);
-  // Marks the clock has passed, read each frame: the reveal tucking aside, the letterbox, a title's end.
-  const [marks, setMarks] = useState({ tucked: false, cinema: false, titleOn: false });
+  // Marks the clock has passed, read each frame: the played cards leaving, the letterbox, a title's
+  // end, and which dice have landed (their ids, joined).
+  const [marks, setMarks] = useState(NO_MARKS);
   const hud = useHud(showing?.playback ?? null);
   const hudRef = useRef(hud);
   useLayoutEffect(() => {
@@ -244,6 +252,8 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const midRef = useRef<HTMLDivElement>(null);
   const tilesRef = useRef<HTMLDivElement>(null);
   const skipped = useRef(false);
+  // The knockout's last-frame hold, while it runs: Skip ends it at once.
+  const endHold = useRef<(() => void) | null>(null);
 
   // The stage window: the middle band, as fractions of the stage's height, so the camera's wide
   // shot fits both fighters between the HUD bands instead of behind them.
@@ -287,38 +297,48 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
       const t = pb.time();
       const s = hudRef.current;
       const next = {
-        tucked: s.revealAt !== null && t >= s.revealAt + REVEAL_HOLD_MS,
+        gone: s.revealAt !== null && t >= s.revealAt + REVEAL_HOLD_MS,
         cinema: !showing.intro && t < s.cinemaUntil,
         titleOn: !!s.title && t < s.title.until,
+        landed: s.dice
+          .filter((d) => t >= d.at + DIE_LANDS_MS && t < d.at + DIE_LANDS_MS + DIE_READ_MS)
+          .map((d) => d.id)
+          .join(','),
       };
-      setMarks((m) => (m.tucked === next.tucked && m.cinema === next.cinema && m.titleOn === next.titleOn ? m : next));
+      setMarks((m) => (m.gone === next.gone && m.cinema === next.cinema && m.titleOn === next.titleOn && m.landed === next.landed ? m : next));
       if (!pb.done()) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     // The clock only moves on frames (at most 100 ms each), so a device drawing a frame a second
-    // would stretch a turn for ever. Past its budget and a grace, the turn lands as if skipped.
-    const budget = Math.min(pb.plan.totalMs, showing.intro ? pb.plan.totalMs : TURN_BUDGET_MS);
-    const watchdog = window.setTimeout(() => pb.skip(), budget + LATE_GRACE_MS);
+    // would stretch a turn for ever. Past its planned length and a grace, the turn lands as if skipped.
+    const watchdog = window.setTimeout(() => pb.skip(), pb.plan.totalMs + LATE_GRACE_MS);
     let live = true;
+    let hold = 0;
     const off = pb.onDone(() => {
       void showing.settled.then(() => {
         if (!live) return;
         const last = !showing.intro && !!run.result;
-        const wait = last && !skipped.current ? END_HOLD_MS : 0;
-        window.setTimeout(() => {
+        const land = () => {
+          window.clearTimeout(hold);
+          endHold.current = null;
           if (!live) return;
           // The last turn stays up (its caption, the hands dimmed) until the result takes over.
           // Clearing it first put "Pick a move" back for a frame in a duel that was already over.
           if (last) return onOver();
           setShowing((cur) => (cur === showing ? null : cur));
-          setMarks({ tucked: false, cinema: false, titleOn: false });
-        }, wait);
+          setMarks(NO_MARKS);
+        };
+        if (!last || skipped.current) return land();
+        endHold.current = land;
+        hold = window.setTimeout(land, END_HOLD_MS);
       });
     });
     return () => {
       live = false;
       cancelAnimationFrame(raf);
       window.clearTimeout(watchdog);
+      window.clearTimeout(hold);
+      endHold.current = null;
       off();
     };
   }, [showing, run.result, onOver]);
@@ -370,6 +390,8 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
 
   function skip() {
     skipped.current = true;
+    // On the knockout's last frame the turn is already done: Skip goes straight to the result.
+    if (endHold.current) return endHold.current();
     showing?.playback.skip();
   }
 
@@ -405,12 +427,13 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const turnNo = turnOn ? run.turn - 1 : run.turn;
   const caption = turnOn ? hud.caption : null;
   const title = hud.title && marks.titleOn ? hud.title : null;
+  const landed = new Set(marks.landed ? marks.landed.split(',').map(Number) : []);
   const roomy = layout.mode !== 'phone';
   const portrait = roomy ? 48 : 40;
   const guest = snap.mode === 'practice' ? 'Practice' : snap.mode === 'guest' ? 'Guest' : null;
 
   return (
-    <div ref={rootRef} className="screen duel" data-layout={layout.mode} data-cinema={marks.cinema ? '' : undefined} data-playing={turnOn ? '' : undefined}>
+    <div ref={rootRef} className="screen duel" data-layout={layout.mode} data-cinema={marks.cinema ? '' : undefined} data-playing={turnOn ? '' : undefined} data-turn-ms={turnOn ? showing.playback.plan.totalMs : undefined}>
       {/* The stage, full bleed behind every band. */}
       <div className="duel-stage" data-stage={webgl ? '3d' : '2d'}>
         {webgl ? (
@@ -494,23 +517,25 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
           </div>
         )}
         {turnOn && (
-          <div className="reveals" data-tucked={marks.tucked ? '' : undefined}>
+          <div className="reveals" data-gone={marks.gone ? '' : undefined}>
             <Reveal side="near" label="You" face={hud.revealed.near ? faceOf('near', hud.revealed.near) : null} from={showing.from} />
             <Reveal side="far" label={`The ${rivalName}`} face={hud.revealed.far ? faceOf('far', hud.revealed.far) : null} from={showing.rivalFrom} />
           </div>
         )}
         <Numbers list={hud.numbers} side="far" />
         <Numbers list={hud.numbers} side="near" />
-        {turnOn && hud.dice.length > 0 && (
-          <div className="dice-row" aria-live="polite">
-            {hud.dice.slice(-2).map((d) => (
-              <span key={d.id} className="dice-who" data-side={d.side}>
-                <span className="dice-label">{d.side === 'near' ? 'You' : 'Them'}</span>
+        {/* Each roll in its thrower's corner, away from both fighters: theirs top right, yours
+            bottom left. The latest landed die per side, once the 3D die has shown its face. */}
+        {turnOn &&
+          (['far', 'near'] as const).map((side) => {
+            const d = hud.dice.filter((x) => x.side === side && landed.has(x.id)).at(-1);
+            return d ? (
+              <span key={d.id} className="dice-who" data-side={side} aria-live="polite">
+                <span className="dice-label">{side === 'near' ? 'You' : 'Them'}</span>
                 <DieChip die={d} />
               </span>
-            ))}
-          </div>
-        )}
+            ) : null;
+          })}
         {title && (
           <div key={title.id} className="duel-title pop-in" data-tone={TITLE_TEXT[title.title].tone}>
             <span>{TITLE_TEXT[title.title].text}</span>

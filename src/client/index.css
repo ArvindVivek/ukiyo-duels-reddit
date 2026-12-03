@@ -255,9 +255,9 @@ body,
   --w: clamp(46px, min(14vw, 9.5dvh), 84px);
 }
 /* A played card in the duel's stage window: sized so two side by side, with their tags and names,
-   fit the middle band of a 360x640 phone. */
+   fit the middle band of a 360x640 phone (at 12.5dvh a card with a two-line name ran 6px past it). */
 .cs-reveal {
-  --w: clamp(56px, min(25vw, 12.5dvh), 120px);
+  --w: clamp(56px, min(25vw, 11.5dvh), 120px);
 }
 
 /* The reveal: both picks flip in, the rival's a beat later and larger, with a red glow. */
@@ -669,7 +669,8 @@ body,
   left: 18%;
 }
 
-/* The two played cards: side by side in the middle, then tucked to the corners so the blow shows. */
+/* The two played cards: side by side in the middle, then gone before the dice land, so nothing
+   sits at the stage's edges over the fighters while the blows play out. */
 .reveals {
   position: absolute;
   inset: 0;
@@ -683,29 +684,21 @@ body,
   align-items: center;
   gap: 4px;
   transition:
-    left 380ms cubic-bezier(0.3, 0.9, 0.3, 1),
-    top 380ms cubic-bezier(0.3, 0.9, 0.3, 1),
-    transform 380ms cubic-bezier(0.3, 0.9, 0.3, 1);
+    opacity 320ms ease-in,
+    scale 320ms ease-in;
 }
 .reveal[data-side='near'] {
   left: 50%;
   transform: translate(calc(-100% - 10px), -50%);
-  transform-origin: bottom left;
 }
 .reveal[data-side='far'] {
   left: 50%;
   transform: translate(10px, -50%);
-  transform-origin: top right;
 }
-.reveals[data-tucked] .reveal[data-side='near'] {
-  left: 0;
-  top: 100%;
-  transform: translate(8px, calc(-100% - 8px)) scale(0.62);
-}
-.reveals[data-tucked] .reveal[data-side='far'] {
-  left: 100%;
-  top: 0;
-  transform: translate(calc(-100% - 8px), 8px) scale(0.62);
+/* Each card shrinks a little as it fades, in place: it never leaves the stage window. */
+.reveals[data-gone] .reveal {
+  opacity: 0;
+  scale: 0.85;
 }
 .reveal-card {
   display: inline-flex;
@@ -802,19 +795,44 @@ body,
 .dn[data-tone='poison'] {
   color: #c99bff;
 }
-.dice-row {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  display: flex;
-  gap: 12px;
-}
+/* A landed roll, in its thrower's corner of the stage window: theirs top right (the far fighter's
+   side), yours bottom left (the near fighter's), so the two never stack over the fighters. */
 .dice-who {
+  position: absolute;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
+  pointer-events: none;
+  animation: die-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.dice-who[data-side='far'] {
+  top: 10px;
+  right: 10px;
+  flex-direction: row-reverse;
+}
+.dice-who[data-side='near'] {
+  bottom: 10px;
+  left: 10px;
+}
+.dice-who .die-face {
+  animation: die-roll 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes die-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes die-roll {
+  from {
+    rotate: -200deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dice-who,
+  .dice-who .die-face {
+    animation: none;
+  }
 }
 /* On its own dark pill: bare white words were lost against the flash of a hit behind them. */
 .dice-label {
@@ -823,26 +841,6 @@ body,
   background: rgb(20 16 14 / 0.86);
   font-size: 12px;
   font-weight: 700;
-}
-/* A phone's stage window is too narrow for both rolls side by side between the two played cards: on
-   a short phone (360x640) each roll covered a card's edge and its name. Stacked there instead, theirs
-   above and yours below, the way the fighters and the damage numbers already sit. */
-.screen.duel[data-layout='phone'] .dice-row {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.screen.duel[data-layout='phone'] .dice-who {
-  flex-direction: row;
-  gap: 6px;
-}
-.screen.duel[data-layout='phone'] .dice-who[data-side='far'] {
-  order: -1;
-}
-/* One width for "You" and "Them", so the two rolls line up. */
-.screen.duel[data-layout='phone'] .dice-label {
-  width: 50px;
-  text-align: center;
 }
 .die-chip {
   display: inline-flex;
@@ -926,6 +924,34 @@ body,
   background: rgb(20 16 14 / 0.92);
   border: 1px solid var(--hud-line);
   box-shadow: 0 4px 0 rgb(0 0 0 / 0.35);
+}
+/* While a turn plays the plate steps aside: no panel over the stage, only a slim line of what just
+   happened on its own pill at the strip's foot, and a small Skip. The strip keeps its height, so
+   the camera's framing never jumps between picking and playing. */
+.duel-plate[data-mode='turn'] {
+  align-items: flex-end;
+  padding: 0 2px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.duel-plate[data-mode='turn'] .duel-caption {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: rgb(20 16 14 / 0.84);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.duel-plate[data-mode='turn'] .duel-caption-hint {
+  color: var(--hud-text);
+}
+.screen.duel .duel-plate[data-mode='turn'] .duel-go {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: rgb(20 16 14 / 0.84);
 }
 .duel-plate[data-mode='read'] {
   border-color: var(--hud-gold-deep);
