@@ -15,7 +15,7 @@ import { Card } from '../card/Card';
 import { MOVES, moveFace, type CardFace } from '../card/cardModel';
 import { slotFace } from '../faces';
 import { flyTo } from '../screens/fly';
-import { TURN_BUDGET_MS } from '../stage/duelShow';
+import { turnLengthMs } from '../stage/duelShow';
 import { HpBar, Portrait } from '../ui';
 import { TUTORIAL_PAIR, TUTORIAL_TURN, TUTORIAL_WAIT_CARD } from './script';
 import { TutorialStage } from './TutorialStage';
@@ -52,6 +52,14 @@ const STAGE_WAIT_MS = 6000;
 
 /** How far past a turn's time the tutorial waits (ms) before landing the turn itself: a stage that never loaded still teaches the turn. */
 const TURN_LATE_MS = 2500;
+
+/** Step 3's turn, at the duel's own pace: the fallback above waits this long plus TURN_LATE_MS. */
+const TURN_MS = turnLengthMs(TUTORIAL_TURN.outcome, {
+  hands: TUTORIAL_TURN.hands,
+  maxHp: TUTORIAL_TURN.maxHp,
+  before: { [YOU]: TUTORIAL_TURN.maxHp.you, [RIVAL]: TUTORIAL_TURN.maxHp.rival },
+  reducedMotion: false,
+});
 
 export function Tutorial({ rival, onClose }: { rival: FighterId; onClose: () => void }) {
   const [step, setStep] = useState(0);
@@ -287,7 +295,7 @@ function OneTurn({ rival, name, ref, onStart, onDone }: { rival: FighterId; name
   const playing = stageStep === 0 && !landed;
   useEffect(() => {
     if (!playing) return;
-    const t = window.setTimeout(land, TURN_BUDGET_MS + TURN_LATE_MS);
+    const t = window.setTimeout(land, TURN_MS + TURN_LATE_MS);
     return () => window.clearTimeout(t);
   }, [playing, land]);
   return (

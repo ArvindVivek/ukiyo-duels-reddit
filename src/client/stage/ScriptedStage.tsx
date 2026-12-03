@@ -8,13 +8,10 @@ import type { TurnOutcome } from '../../shared/engine/turns';
 import type { CardId } from '../../shared/engine/types';
 import { Portrait } from '../ui';
 import type { ArenaId, Cue, Quality } from './contracts';
-import { outcomePlayback, stageFighters, TURN_BUDGET_MS } from './duelShow';
+import { LATE_GRACE_MS, outcomePlayback, stageFighters } from './duelShow';
 import { hasWebGL } from './webgl';
 
 const BattleStage = lazy(() => import('./BattleStage'));
-
-/** How far past its budget a turn may run (a slow device) before it lands as if skipped; as Duel.tsx. */
-const LATE_GRACE_MS = 1500;
 
 const now = () => performance.now();
 
@@ -92,7 +89,7 @@ export default function ScriptedStage({ rival, hands, maxHp, turns, step, onTurn
       setEnded(at);
       cb.current.onTurnEnd?.(at);
     });
-    const watchdog = window.setTimeout(() => playback.skip(), Math.min(playback.plan.totalMs, TURN_BUDGET_MS) + LATE_GRACE_MS);
+    const watchdog = window.setTimeout(() => playback.skip(), playback.plan.totalMs + LATE_GRACE_MS);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(watchdog);

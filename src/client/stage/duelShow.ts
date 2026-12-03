@@ -7,7 +7,7 @@ import type { FighterState, TurnOutcome } from '../../shared/engine/turns';
 import type { Hand } from '../../shared/engine/types';
 import { handCard } from '../faces';
 import { createPlayback } from './clock';
-import type { ArenaId, FighterStatus, Playback, Side, StageProps, WandererId } from './contracts';
+import type { ArenaId, CuePlan, FighterStatus, Playback, Side, StageProps, WandererId } from './contracts';
 import { planCues } from './director';
 
 /** Our FighterId to the stage's wanderer model: only the tanuki's id differs. */
@@ -65,11 +65,11 @@ function handOf(ids: readonly string[]): Hand {
 }
 
 /**
- * The longest a turn plays in real time. The director paces a turn for a two-player match (often
- * 5-8 s); a daily duel of a dozen turns reads better brisk, so the clock catches up to land a long
- * turn inside this (up to 4x, clock.ts MAX_CATCH_UP), while a short turn keeps its own pace.
+ * How far past its planned length a turn may run (a slow device drawing a frame a second) before
+ * the screen lands it as if skipped. The clock's frames are capped at 100 ms each, so on such a
+ * device a turn would otherwise stretch for ever.
  */
-export const TURN_BUDGET_MS = 3400;
+export const LATE_GRACE_MS = 1500;
 
 /** What a turn needs besides its outcome: both hands, max health, and each id's health going in. */
 export interface TurnSetup {
@@ -79,9 +79,8 @@ export interface TurnSetup {
   reducedMotion: boolean;
 }
 
-/** One turn between YOU (near) and RIVAL (far), planned and on its clock. No run needed (tutorial). */
-export function outcomePlayback(outcome: TurnOutcome, s: TurnSetup, now: number): Playback {
-  const plan = planCues({
+function outcomePlan(outcome: TurnOutcome, s: TurnSetup): CuePlan {
+  return planCues({
     beats: planTurn(outcome, { ids: [YOU, RIVAL] }),
     outcome,
     ids: { near: YOU, far: RIVAL },
@@ -90,7 +89,24 @@ export function outcomePlayback(outcome: TurnOutcome, s: TurnSetup, now: number)
     maxHp: { near: s.maxHp.you, far: s.maxHp.rival },
     reducedMotion: s.reducedMotion,
   });
-  return createPlayback(plan, now, Math.min(plan.totalMs, TURN_BUDGET_MS));
+}
+
+/** How long a turn plays in real time: the director's own pace, beat for beat (engine/timeline.ts). */
+export function turnLengthMs(outcome: TurnOutcome, s: TurnSetup): number {
+  return outcomePlan(outcome, s).totalMs;
+}
+
+/**
+ * One turn between YOU (near) and RIVAL (far), planned and on its clock. No run needed (tutorial).
+ * It plays at the director's full pace, as the source app does: card reveal, dice, wind-up, the
+ * hit, the number and the health bar, the waits, then a settle, about 6 to 8 s for a typical turn.
+ * The budget is the plan's own length, so the clock only catches up what a hit-stop, a slow-motion
+ * crit or a slow device's capped frames cost; it never squeezes a turn to fit a shorter time (an
+ * earlier 3.4 s budget ran a typical turn up to 4x fast: "too fast to tell what's going on").
+ */
+export function outcomePlayback(outcome: TurnOutcome, s: TurnSetup, now: number): Playback {
+  const plan = outcomePlan(outcome, s);
+  return createPlayback(plan, now, plan.totalMs);
 }
 
 /** One played turn of the daily run. `before` is each id's health going in. */
