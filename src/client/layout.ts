@@ -35,6 +35,18 @@ export function layoutMode(width: number, height: number): LayoutMode {
   return 'compact';
 }
 
+/**
+ * How much the duel's HUD (health, action bar, hand) is enlarged. It is laid out for Reddit's
+ * 717x640 pop-up; on a bigger window it is drawn larger by the same factor in both directions, so
+ * a laptop or full-screen view reads like the pop-up instead of a phone HUD lost in a big screen
+ * (health numbers were about 8 px tall at 1920x1080). Never below 1 (phones and the pop-up keep
+ * their own layouts) and at most 1.6, where a 1920x1080 screen lands: past it the hand would crowd
+ * the stage.
+ */
+export function uiScale(width: number, height: number): number {
+  return Math.round(Math.min(1.6, Math.max(1, Math.min(width / 717, height / 640))) * 1000) / 1000;
+}
+
 function measure(): Layout {
   const width = window.innerWidth;
   const height = window.innerHeight;

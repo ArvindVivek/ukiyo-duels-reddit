@@ -15,7 +15,7 @@ import { Card, CardBack } from '../card/Card';
 import { cardFace, facePlayable, kindOf, luckyLine, MOVES, moveFace, type CardFace, type CardState } from '../card/cardModel';
 import { Glyph } from '../card/Glyph';
 import { effectExtras, handCard, handFaces, powerLine, waitLine } from '../faces';
-import { useLayout } from '../layout';
+import { uiScale, useLayout } from '../layout';
 import { HpBar, Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
 import { createPlayback } from '../stage/clock';
@@ -437,7 +437,7 @@ export function Duel({ day, snap, ctl, onOver }: { day: DayState; snap: Snapshot
   const guest = snap.mode === 'practice' ? 'Practice' : snap.mode === 'guest' ? 'Guest' : null;
 
   return (
-    <div ref={rootRef} className="screen duel" data-layout={layout.mode} data-cinema={marks.cinema ? '' : undefined} data-playing={turnOn ? '' : undefined} data-turn-ms={turnOn ? showing.playback.plan.totalMs : undefined}>
+    <div ref={rootRef} className="screen duel" style={{ '--ui': uiScale(layout.width, layout.height) } as CSSProperties} data-layout={layout.mode} data-cinema={marks.cinema ? '' : undefined} data-playing={turnOn ? '' : undefined} data-turn-ms={turnOn ? showing.playback.plan.totalMs : undefined}>
       {/* The stage, full bleed behind every band. */}
       <div className="duel-stage" data-stage={webgl ? '3d' : '2d'}>
         {webgl ? (

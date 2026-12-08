@@ -455,8 +455,13 @@ body,
   overflow: hidden;
   /* Wide screens keep the HUD in a centered column (1100px, or 80% of a bigger screen: 1536px at
      1920 wide); the stage still runs edge to edge. */
-  --duel-col: max(1100px, 80vw);
+  --duel-col: max(1100px, calc(0.8 * var(--vw)));
   --duel-pad: max(10px, calc((100% - var(--duel-col)) / 2));
+  /* The HUD bands are drawn --ui times larger on a big window (uiScale in layout.ts, set by
+     Duel.tsx), with CSS zoom. Inside a zoomed band 1px is --ui screen pixels, and so is 1vw, so the
+     bands size themselves by the window divided by --ui: --vw and --vh, never vw or dvh. */
+  --vw: calc(100vw / var(--ui, 1));
+  --vh: calc(100dvh / var(--ui, 1));
 }
 .duel-stage {
   position: absolute;
@@ -517,6 +522,7 @@ body,
   position: relative;
   z-index: 2;
   padding-inline: var(--duel-pad);
+  zoom: var(--ui, 1);
 }
 /* Health: one row, and nothing else in it. You left, the turn in the middle, the rival right. */
 .duel-top {
@@ -626,7 +632,7 @@ body,
 }
 /* Every tile is a button: 44px at least, to read a card with a tap. */
 .duel-tiles .cs-tile {
-  --w: clamp(44px, min((100vw - 106px) / 6, 7dvh), 56px);
+  --w: clamp(44px, min((var(--vw) - 106px) / 6, calc(0.07 * var(--vh))), 56px);
 }
 /* Names the plate as the rival's, in the rival's red (their name on the bar above). */
 .duel-tiles-label {
@@ -648,7 +654,7 @@ body,
   /* While a turn plays, the band below is see-through but for its caption and Skip (56px at its
      foot): a window too short for the played cards lets them reach down into it (.reveals). The
      clip runs that far below the window and no further. */
-  --band-free: max(0px, var(--band-h, 0px) - 56px);
+  --band-free: max(0px, (var(--band-h, 0px) - 56px) * var(--ui, 1));
   clip-path: inset(0 0 calc(-1 * var(--band-free)) 0);
   /* The played cards size themselves by this window's height (cqh in .cs-reveal). */
   container-type: size;
@@ -690,7 +696,7 @@ body,
   inset: 0 0 calc(-1 * var(--reveal-drop));
   pointer-events: none;
 }
-/* The played cards stay in the stage window while it holds them: their tags, a two-line name and
+/* The played cards stay in the stage window while it holds them: their tags, the name and
    the smallest (44px) card need 132px. A shorter window (40px on a 480px-tall phone) lends them the
    band's free part. */
 @container (max-height: 131px) {
@@ -750,16 +756,17 @@ body,
 .reveal-tag[data-side='far'] {
   background: var(--kind-attack-deep);
 }
+/* One line always: a name that wrapped under a small card ("Smoke Bomb" at 390x512) grew the
+   column down into the action bar, which cut its second line in half. The longest name, "Leather
+   Buckler", is about 120px at 14px, so the two side by side fit a 320px screen. */
 .reveal-name {
-  max-width: calc(var(--w) + 36px);
-  min-height: 1.3em;
   padding: 2px 8px;
   border-radius: 8px;
   background: rgb(20 16 14 / 0.86);
   font-size: 14px;
   font-weight: 700;
-  line-height: 1.15;
-  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 .uc-back {
   display: inline-block;
@@ -1014,7 +1021,7 @@ body,
 .duel-say {
   font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
   /* Steps down on a narrow phone so a long two-sided line stays inside the strip. */
-  font-size: clamp(15px, 4.2vw, 18px);
+  font-size: clamp(15px, calc(0.042 * var(--vw)), 18px);
   line-height: 1.15;
   text-wrap: balance;
   text-shadow: 0 2px 0 var(--ink-line);
@@ -1254,7 +1261,7 @@ body,
 .screen.duel[data-layout='phone'] {
   --band-h: 112px;
   --card-gap: 6px;
-  --card-w: clamp(56px, min((100vw - 38px) / 4, 11dvh), 112px);
+  --card-w: clamp(56px, min((var(--vw) - 38px) / 4, calc(0.11 * var(--vh))), 112px);
   --ability-w: calc(var(--card-w) * 0.74);
 }
 /* A phone's plate is narrow: the bonus line would push the strip taller, so it stays on the draft
@@ -1289,8 +1296,8 @@ body,
 .screen.duel:not([data-layout='phone']) {
   --band-h: 104px;
   --card-gap: 6px;
-  --moves-w: clamp(264px, 30vw, 340px);
-  --card-w: clamp(56px, min((min(100vw - 20px, var(--duel-col)) - var(--moves-w) - 60px) / 6, 10.5dvh), 108px);
+  --moves-w: clamp(264px, calc(0.3 * var(--vw)), 340px);
+  --card-w: clamp(56px, min((min(var(--vw) - 20px, var(--duel-col)) - var(--moves-w) - 60px) / 6, calc(0.105 * var(--vh))), 108px);
   --ability-w: var(--card-w);
   --hp-h: 26px;
   --hp-font: 15px;
@@ -1317,7 +1324,7 @@ body,
   gap: 14px;
 }
 .screen.duel:not([data-layout='phone']) .duel-tiles .cs-tile {
-  --w: clamp(44px, 7dvh, 56px);
+  --w: clamp(44px, calc(0.07 * var(--vh)), 56px);
 }
 /* Wide: the plate is its full 880px, so every read-out line fits unwrapped: three rows, 88px. */
 .screen.duel[data-layout='wide'] {
@@ -1332,7 +1339,7 @@ body,
 @media (max-width: 699px) {
   .screen.duel[data-layout='compact'] {
     --band-h: 112px;
-    --card-w: clamp(56px, min((100vw - 38px) / 4, 11dvh), 112px);
+    --card-w: clamp(56px, min((var(--vw) - 38px) / 4, calc(0.11 * var(--vh))), 112px);
     --ability-w: calc(var(--card-w) * 0.74);
   }
   .screen.duel[data-layout='compact'] .duel-hand-row {
