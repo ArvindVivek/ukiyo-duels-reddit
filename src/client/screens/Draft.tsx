@@ -17,7 +17,7 @@ import type { CardId } from '../../shared/engine/types';
 import { Card, EmptySlot } from '../card/Card';
 import { kindOf, type CardFace } from '../card/cardModel';
 import { effectExtras, kindWord, powerLine, slotFace, waitLine } from '../faces';
-import { useLayout } from '../layout';
+import { PHONE_MAX_WIDTH, useLayout } from '../layout';
 import { Portrait } from '../ui';
 import type { RunController, Snapshot } from '../useRun';
 import { flyTo, type Flight } from './fly';
@@ -30,6 +30,9 @@ const THINK_MS = 900;
 const HOLD_MS = 1100;
 /** The pause after the sixth round lands before the versus screen (ms). */
 const DONE_MS = 600;
+/** A phone this short or shorter (px) stacks the two options and hides the hands: side by side at
+ *  390x512 the bonus lines ran out of their panels. Matches the max-height query in draft.css. */
+const SHORT_MAX_HEIGHT = 600;
 
 type Stage = 'idle' | 'think' | 'fly';
 
@@ -55,7 +58,10 @@ function handsAt(rows: DraftRow[], seen: number): { you: (CardId | null)[]; riva
 const nameOf = (r: DraftRow, i: number) => slotFace(r.pair[i], r.round - 1).name;
 
 export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap: Snapshot; ctl: RunController; onDone: () => void; onHelp: () => void }) {
-  const { mode } = useLayout();
+  const { mode, width, height } = useLayout();
+  // Too short or too narrow for two options side by side with their words: a phone under 600px tall
+  // (320x480) or a compact window under 700px wide (552x512). The options stack, one per row.
+  const stacked = (mode === 'phone' && height <= SHORT_MAX_HEIGHT) || (mode === 'compact' && width < PHONE_MAX_WIDTH);
   const rows = draftRows(snap.run);
   const rival = fighterName(day.rival.fighter);
   const [seen, setSeen] = useState(() => rows.filter((r) => r.taken !== null).length);
@@ -81,8 +87,14 @@ export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap:
       const slot = roundNo - 1;
       const keeper = chooser;
       const other = keeper === 'you' ? 'rival' : 'you';
-      flights.push(flyTo(el(`[data-offer="${decided}"] .uc-card`), el(`[data-slot="${keeper}-${slot}"]`), { lift: keeper === 'you' ? -16 : -40 }));
-      flights.push(flyTo(el(`[data-offer="${1 - decided}"] .uc-card`), el(`[data-slot="${other}-${slot}"]`), { delay: 140, lift: other === 'you' ? -16 : -40 }));
+      // A short screen hides the hands (the round strip marks who kept what): the card lands on its
+      // picture in the strip instead.
+      const target = (who: string, k: number) => {
+        const hand = el(`[data-slot="${who}-${slot}"]`);
+        return hand && hand.getClientRects().length > 0 ? hand : el(`[data-art="${slot}-${k}"]`);
+      };
+      flights.push(flyTo(el(`[data-offer="${decided}"] .uc-card`), target(keeper, decided), { lift: keeper === 'you' ? -16 : -40 }));
+      flights.push(flyTo(el(`[data-offer="${1 - decided}"] .uc-card`), target(other, 1 - decided), { delay: 140, lift: other === 'you' ? -16 : -40 }));
       void Promise.all(flights.map((f) => f.done)).then(() => {
         timers.push(
           window.setTimeout(
@@ -162,7 +174,7 @@ export function Draft({ day, snap, ctl, onDone, onHelp }: { day: DayState; snap:
   );
 
   return (
-    <div className="screen dr fade-in" data-layout={mode} ref={root}>
+    <div className="screen dr fade-in" data-layout={mode} data-stacked={stacked ? '' : undefined} ref={root}>
       <Header day={day} mode={snap.mode} action={help} />
       <div className="dr-body">
         <Rounds rows={rows} seen={seen} peek={peek} rival={day.rival.fighter} onPeek={(i) => setPeek(i === seen || stage !== 'idle' ? null : i)} />
@@ -327,6 +339,7 @@ function Rounds({ rows, seen, peek, rival, onPeek }: { rows: DraftRow[]; seen: n
                     alt=""
                     draggable={false}
                     className="dr-round-art"
+                    data-art={`${i}-${k}`}
                     data-kind={kindOf(slotFace(id, i).glyph)}
                     data-kept={played && r.taken === k ? r.chooser : undefined}
                     data-left={played && r.taken !== null && r.taken !== k ? '' : undefined}
