@@ -61,9 +61,10 @@ devvit, devvit-web, typescript, react, hono, redis, vite, three.js, vitest, play
 
 - Demo post: https://www.reddit.com/r/UkiyoDuels/comments/1yfm79u/ukiyo_duels_day_8_can_you_beat_the_tanuki/
 - App page: https://developers.reddit.com/apps/ukiyo-duels
+- Source: https://github.com/ArvindVivek/ukiyo-duels-reddit (public)
 - Original game: https://ukiyoduels.vercel.app
 
-**Video demo link:** leave empty (optional).
+**Video demo link:** your YouTube link for `docs/media/demo.mp4` (title and description in `docs/media/YOUTUBE.md`).
 
 ## Additional info
 
