@@ -10,7 +10,7 @@ Ukiyo Duels: Daily Duel
 
 **Elevator pitch** (200 characters max)
 
-Every day the whole subreddit gets the same rival, so you split six pairs of cards with it, outguess it turn by turn in a woodblock-print duel, and see if your one scored try makes the top 10.
+A daily card duel on Reddit where you draft weapons, shields and charms, then pick a move each turn at the same time as a computer fighter. Everyone gets the same fighter and one scored try a day.
 
 ## Project details
 
