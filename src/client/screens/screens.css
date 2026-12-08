@@ -175,7 +175,8 @@
 }
 .rs-total {
   font-size: clamp(40px, 7dvh, 56px);
-  line-height: 1;
+  /* Lilita's digits stand about 1.1em tall; a line of 1 lets them past their own box. */
+  line-height: 1.12;
 }
 .rs-chips {
   display: flex;
@@ -309,6 +310,43 @@
   /* 410px is everything on the screen but the four rows of cards; 5.9 is four card heights. */
   .vs[data-layout='phone'] .vs-row .cs-hand {
     --w: clamp(56px, min(24vw, (100dvh - 410px) / 5.9), 110px);
+  }
+}
+/* Very short phones (under 600px tall, 320x480 or 390x512): stacked, the rival, two hands, the
+   reading panel and Start came to about 600px, so the panel ran off the foot of the screen. The rival
+   sits in one row beside their name, and the column scrolls (Start stays fixed under it) if a
+   320x480 screen still cannot hold the whole reading. */
+@media (max-height: 600px) {
+  .vs[data-layout='phone'] .vs-body {
+    justify-content: flex-start;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .vs[data-layout='phone'] .vs-rival {
+    flex-direction: row;
+    text-align: left;
+    gap: 12px;
+  }
+  .vs[data-layout='phone'] .vs-rival .center {
+    align-items: flex-start;
+  }
+  .vs[data-layout='phone'] .vs-rival .portrait,
+  .vs[data-layout='phone'] .vs-rival img {
+    flex: none;
+    max-width: 48px;
+    max-height: 48px;
+  }
+  .vs[data-layout='phone'] .vs-name {
+    font-size: 26px;
+  }
+  .vs[data-layout='phone'] .vs-sub {
+    font-size: 13px;
+  }
+  .vs[data-layout='phone'] .vs-hands {
+    gap: 6px;
+  }
+  .vs[data-layout='phone'] .vs-read {
+    flex: none;
   }
 }
 

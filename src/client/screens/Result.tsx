@@ -214,22 +214,25 @@ function ScoreParts({ score }: { score: Score | null }) {
 function Board({ rows, players }: { rows: BoardRow[]; players: number }) {
   if (!rows.length) return <span className="dim">No finished duels yet today. You could be first.</span>;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {rows.map((r) => (
         <div
           key={`${r.rank}-${r.name}`}
           style={{
             display: 'grid',
-            gridTemplateColumns: '34px 1fr auto',
+            gridTemplateColumns: '34px minmax(0, 1fr) auto',
             alignItems: 'center',
+            gap: 6,
             fontSize: 15,
+            lineHeight: 1.25,
             padding: '2px 6px',
             borderRadius: 8,
             background: r.me ? 'rgb(247 185 62 / 0.16)' : undefined,
           }}
         >
           <span className="dim">#{r.rank}</span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {/* A narrow board wraps the line, and a long username breaks, rather than cutting either off. */}
+          <span style={{ overflowWrap: 'anywhere' }}>
             u/{r.name}
             <span className="dim" style={{ fontSize: 13 }}>
               {' '}

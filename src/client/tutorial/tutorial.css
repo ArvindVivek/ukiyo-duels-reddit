@@ -330,15 +330,23 @@
 .tut-fighter[data-hit] .portrait {
   animation: shake 420ms ease both;
 }
+/* 22px tall, as in the duel: at the base 18px the numbers' line (about 17px) stood past the 14px
+   inside of the bar. */
 .tut-fighter .hp {
   width: 100%;
+  height: 22px;
 }
+/* "The Ronin" at 15px was cut off by a pixel on a 320px phone; it steps down there instead. */
 .tut-fighter-name {
   font-weight: 700;
   font-size: 15px;
+  line-height: 1.25;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+@media (max-width: 359px) {
+  .tut-fighter-name {
+    font-size: 14px;
+  }
 }
 /* Under the health panel's right end, clear of the bar's numbers. */
 .tut-float {
