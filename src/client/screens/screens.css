@@ -277,6 +277,18 @@
     max-height: 64px;
   }
 }
+/* The shortest phones (320x480): the card's verdict, score, chips, tabs and the three-line "come back"
+   line came to about 290px in 260px, so the breakdown box shrank to nothing and the come-back line
+   painted over the tabs. The comment preview under Share steps aside (the button says what it does)
+   and the come-back line steps down a size. */
+@media (max-height: 540px) {
+  .rs[data-layout='phone'] .rs-share-note {
+    display: none;
+  }
+  .rs[data-layout='phone'] .rs-next {
+    font-size: 13px;
+  }
+}
 /* Tall phones (390x844 and up): six cards across a phone are thumbnails, so each hand is two rows of
    three, sized from the height left over, and the rival sits in one compact row above them. */
 @media (min-height: 741px) {

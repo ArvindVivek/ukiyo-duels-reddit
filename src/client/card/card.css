@@ -286,7 +286,9 @@ button.uc-card:active:not(:disabled) .uc-lift {
   position: absolute;
   left: 0;
   right: 0;
-  top: 43%;
+  /* Below the middle: higher up, the 28px floor on a small card (the tutorial, a 52px hand card)
+     put the digit under the level chip and its gem in the top corner. */
+  top: 57%;
   z-index: 2;
   transform: translateY(-50%);
   font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;

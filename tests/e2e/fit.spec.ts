@@ -70,10 +70,13 @@ function audit(page: Page) {
 
     // Hit-testing finds what is painted on top only if everything can be hit: played cards and
     // numbers let taps through (pointer-events: none), and would read as covered by what is under
-    // them. Lifted again at the end of the audit.
+    // them. Inert parts (the rival's cards while a turn plays) are skipped by hit-testing the same
+    // way. Both lifted again at the end of the audit; inert changes nothing that is drawn.
     const hits = document.createElement('style');
     hits.textContent = '* { pointer-events: auto !important; }';
     document.head.append(hits);
+    const inert = [...document.querySelectorAll('[inert]')];
+    for (const e of inert) e.removeAttribute('inert');
 
     // A full-screen blocking notice (turn your phone upright) or the how-to-play walkthrough hides
     // everything behind it: only that dialog is judged then.
@@ -131,20 +134,31 @@ function audit(page: Page) {
       }
       if (r.left < -1 || r.right > vw + 1 || r.top < -1 || r.bottom > vh + 1) out.push(`text "${(n.textContent ?? '').trim().slice(0, 30)}" is off screen`);
       // Covered: a box that grew past its row can sit wholly inside its own panel while the next
-      // panel paints over it. The middle of every line must show this text's own element or kin.
-      for (const line of range.getClientRects()) {
-        if (line.width < 2) continue;
-        // From the top down, a see-through box (the turn plate, a layer) covers nothing: the first
-        // box that paints, or this text's own element, decides.
-        const stack = document.elementsFromPoint(line.left + line.width / 2, line.top + line.height / 2);
-        const inks = (h: Element): boolean => painted(h) || [...h.childNodes].some((c) => c.nodeType === Node.TEXT_NODE && !!(c.textContent ?? '').trim());
-        const own: Element = el;
-        const hit: Element | undefined = stack.find((h) => h === own || own.contains(h) || h.contains(own) || inks(h));
-        if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) {
-          out.push(`text "${(n.textContent ?? '').trim().slice(0, 30)}" is covered by ${name(hit)}`);
-          break;
+      // panel paints over it, and a label can run under a sibling bar or past a clip that cuts its
+      // last line in half. Every line must show this text's own element or kin at its middle and
+      // near its four corners (2px in from the sides, a quarter of the line in from the top and
+      // bottom, so the font's empty ascent and descent, which may overlap a neighbor, are not judged).
+      const inks = (h: Element): boolean => painted(h) || [...h.childNodes].some((c) => c.nodeType === Node.TEXT_NODE && !!(c.textContent ?? '').trim());
+      const own: Element = el;
+      let covered: Element | null = null;
+      lines: for (const line of range.getClientRects()) {
+        if (line.width < 6) continue;
+        const xs = [line.left + 2, line.left + line.width / 2, line.right - 2];
+        const ys = [line.top + line.height * 0.25, line.top + line.height / 2, line.bottom - line.height * 0.25];
+        for (const [x, y] of [[xs[1], ys[1]], [xs[0], ys[0]], [xs[2], ys[0]], [xs[0], ys[2]], [xs[2], ys[2]]] as const) {
+          if (x < 0 || y < 0 || x >= vw || y >= vh) continue;
+          // From the top down, a see-through box (the turn plate, a layer) covers nothing: the
+          // first box that paints, or this text's own element, decides. Its own element missing
+          // from the stack altogether means a clip cut the text away there.
+          const stack = document.elementsFromPoint(x, y).filter(shown); // a faded-out overlay paints nothing
+          const hit: Element | undefined = stack.find((h) => h === own || own.contains(h) || (!h.contains(own) && inks(h)));
+          if (!hit || (hit !== el && !el.contains(hit))) {
+            covered = hit ?? document.documentElement;
+            break lines;
+          }
         }
       }
+      if (covered) out.push(`text "${(n.textContent ?? '').trim().slice(0, 30)}" ${covered === document.documentElement ? 'is cut away by a clip' : `is covered by ${name(covered)}`}`);
     }
 
     // Controls: on screen and a full tap.
@@ -156,6 +170,7 @@ function audit(page: Page) {
       if (r.width < TAP - 0.5 || r.height < TAP - 0.5) out.push(`${name(e)} is a ${Math.round(r.width)}x${Math.round(r.height)} tap`);
     }
     hits.remove();
+    for (const e of inert) e.setAttribute('inert', '');
     return [...new Set(out)];
   }, TAP);
 }
@@ -170,6 +185,28 @@ async function check(page: Page, screen: string) {
   if (problems.length) console.log(`FIT ${screen} ${vp.width}x${vp.height}: ${problems.join(' | ')}`);
   expect.soft(problems, `${screen} at ${vp.width}x${vp.height}`).toEqual([]);
 }
+
+// The check can fail: each planted misfit is reported, and the clean page passes. The first two are
+// the Smoke Bomb bug at 390x512: a name whose second line ran under the action bar, and one whose
+// second line a clip cut in half.
+test('fit check self-test: covered and clipped text fail, clean text passes', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'one project is enough');
+  await page.setViewportSize({ width: 400, height: 400 });
+  const label = 'position:absolute;left:20px;width:60px;font:700 14px/1.2 sans-serif;color:#fff;background:#222;padding:2px';
+  const bar = 'position:absolute;left:0;right:0;height:40px;background:#444;color:#fff';
+  await page.setContent(`<body style="margin:0;background:#000">
+    <span id="under" style="${label};top:10px">Smoke Bomb</span>
+    <div style="${bar};top:30px"></div>
+    <div style="position:absolute;top:120px;left:0;width:200px;height:12px;clip-path:inset(0)">
+      <span id="clipped" style="${label};top:0">Hex Doll</span>
+    </div>
+    <span id="clean" style="${label};top:300px;width:auto">Steel Sword</span>
+  </body>`);
+  const problems = await audit(page);
+  expect(problems.filter((p) => /"Smoke Bomb" is covered by div/.test(p))).toHaveLength(1);
+  expect(problems.filter((p) => /"Hex Doll" is cut away by a clip/.test(p))).toHaveLength(1);
+  expect(problems.filter((p) => /Steel Sword/.test(p))).toEqual([]);
+});
 
 for (const size of SIZES) {
   const landscape = size.width > size.height && size.height < 500;
