@@ -10,7 +10,7 @@ Ukiyo Duels: Daily Duel
 
 **Elevator pitch** (200 characters max)
 
-One rival a day, one shot at it. Split six pairs of cards with today's rival, then outguess it turn by turn in a woodblock-print duel. The whole subreddit fights the same rival for the top 10.
+Every day the whole subreddit gets the same rival, so you split six pairs of cards with it, outguess it turn by turn in a woodblock-print duel, and see if your one scored try makes the top 10.
 
 ## Project details
 
@@ -19,38 +19,39 @@ One rival a day, one shot at it. Split six pairs of cards with today's rival, th
 ```markdown
 ## Inspiration
 
-Ukiyo Duels started as a web card-duel game: build a hand of weapons, shields and charms, then outguess another player turn by turn in an old-Japan arena. Duels are short and tense, so we wanted to see whether one duel a day could become something a whole subreddit shares, the same way a daily word puzzle does.
+Ukiyo Duels started as my web card-duel game, where you build a hand of weapons, shields and charms and then try to outguess another player turn by turn in an old-Japan arena. The duels are short and tense, which got me wondering whether one duel a day could become something a whole subreddit shares, the way people swap results for a daily word puzzle, and a daily Reddit post already gives everyone the same place to show up and compare.
 
 ## What it does
 
-Every day a new post goes up with one rival fighter. Everyone who opens the post faces the same rival with the same cards.
+Every day at 00:00 UTC a new post goes up with one rival (one of the 8 fighters from the original game), and everyone who opens it faces that same rival with the same cards. The day starts with a pair draft of six rounds, each showing two like-for-like options such as two weapons or two abilities. You keep one option in rounds 1, 3 and 5 and hand the other to the rival, the rival does the same to you in rounds 2, 4 and 6, and both sides leave with 4 cards and 2 abilities. Every pair is shown from the start, so you can plan around the rival's hand.
 
-- **Draft:** six pairs of cards. On half of them you keep one card and the rival gets the other; on the rest the rival picks first. You leave with 4 cards and 2 abilities.
-- **Duel:** you and the rival choose a move at the same time, then both play out on the stage: swings, blocks, dice rolls and damage. The fight ends at a knockout or after 20 turns.
-- **Score:** a win scores more for health left and turns saved. You get one scored try a day; rematches after that are free practice.
-- **Community:** the result screen shows your rank, today's top 10, your streak (shown as user flair), and a one-tap "Share to comments" that posts your result under the day's post.
+Then you and the rival pick a move at the same time, and both play out on a 3D stage with animated fighters, thrown kunai and dice rolls until a knockout or turn 20. Wins score more for health left and turns saved, and you get one scored try a day, with free practice rematches after that. The result screen shows your rank, the day's top 10, your streak (also set as user flair) and a "Share to comments" button.
 
-## How we built it
+## How I built it
 
-- Devvit Web: an inline splash in the post opens the full game.
-- The duel engine is copied over from the original game unedited, so the rules and the rival AI are the real thing.
-- The Devvit server (Hono and Redis) runs the draft and the duel and checks every move, so scores on the board can be trusted.
-- A balance simulator plays thousands of duels per day and rerolls days that are too easy or too hard.
-- A daily scheduler posts the new duel at midnight UTC, and a moderator menu item can post it by hand.
+It's a Devvit Web app whose inline splash opens the full React game. The duel engine, rival AI and draft are vendored from the original game unedited, so the rules are the real thing rather than a remake. Around it I built an authoritative Devvit server on Hono and Redis that runs the draft, the duel and the scoring, and since each ranked run keeps a replayable log of your picks and moves, the server re-checks every move before a score reaches the board.
 
-## Challenges
+Each UTC day has its own seed, which picks six pairs from a curated table. To keep the days fair I wrote a balance simulator that plays thousands of duels per day, rerolls any day where a typical player would win less than 25% or more than 85% of the time, and checks that no pair has a clearly better card. A scheduler posts each new duel, and moderators also get a menu item for it.
 
-- Fitting a full card duel into a phone-sized post with no scrolling.
-- Making turns readable: every card, die and blow is held on the stage long enough to follow.
-- Keeping one shared daily rival fair for everyone while still being a real fight.
+## Challenges I ran into
 
-## What we learned
+Honestly the hardest part was fitting a card duel into every box Reddit gives you. When I first played it inside Reddit's desktop pop-up (about 717x640), the side-by-side layout was squeezed into a box far too small for it, which pushed me to rebuild every screen around three layout modes picked from the box's width and height (phone, compact and wide), with Playwright specs at five sizes from 360x640 up to 1920x1080 checking that every tap target is at least 44 px and nothing overlaps or gets cut off.
 
-A daily format changes the design. One scored try makes every choice matter, and a shared rival gives the comments something to talk about.
+Making turns readable was the other big one, since both moves resolve at once. Every card, die and blow is held on the stage long enough to follow, and the action bar keeps a fixed height so the camera never jumps.
+
+## Accomplishments I'm proud of
+
+I'm proud that the engine came over without a single edit, so the duel plays exactly like the original. I'm also happy with the pair draft, which turned out to be more fun than I expected: since no pair has an obvious winner, the choice comes down to wait turns, combos and your plan, and every card you pass on is one the rival will swing at you later.
+
+## What I learned
+
+A daily format changes the design more than any single feature does. One scored try makes every pick count, and a shared rival gives the comments something concrete to talk about. I also learned to test inside the real container early, because a phone layout can fall apart in a pop-up you never measured.
 
 ## What's next
 
-Weekly themed rivals, a season ladder, and rivals drafted by the community.
+First I want weekly themed rivals. The daily seed already decides the rival and the pairs, so a theme could shape a whole week (say, pairs that lean toward shields and heals) and give regulars a reason to compare notes across seven days. I'd also like a season ladder that adds up daily scores over a few weeks, since the streak and the top 10 only reward a single day right now, and a ladder would give steady players something to climb even on days they miss the board.
+
+Further out, I'd like the subreddit to help build rivals, say by voting in the comments on an upcoming day's pairs, so the community does more than share a leaderboard. On the technical side, I plan to check the layouts inside the real Reddit pop-up rather than only at 717x640 in Playwright, and to show a "turn your phone upright" notice on very short sideways screens instead of building another layout.
 ```
 
 **Built with**
