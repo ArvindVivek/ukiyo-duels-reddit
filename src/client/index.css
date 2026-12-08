@@ -96,7 +96,8 @@ body,
   font-family: var(--font-duel-display), var(--font-duel-body), system-ui, sans-serif;
   font-weight: 400;
   letter-spacing: 0.01em;
-  line-height: 1.05;
+  /* Lilita's glyph box is about 1.1em tall: a tighter line lets its letters stand past their own box. */
+  line-height: 1.12;
   text-shadow: 0 2px 0 var(--ink-line);
 }
 .eyebrow {
@@ -257,7 +258,10 @@ body,
 /* A played card in the duel's stage window: sized so two side by side, with their tags and names,
    fit the middle band of a 360x640 phone (at 12.5dvh a card with a two-line name ran 6px past it). */
 .cs-reveal {
-  --w: clamp(56px, min(25vw, 11.5dvh), 120px);
+  /* And never taller than its room (the window and the band's free part, .duel-mid) less its tag and
+     a name of up to two lines ("Smoke / Bomb" on a small card), 70px: at 56px it stood under the
+     header's "Their cards" on short screens. */
+  --w: clamp(44px, min(25vw, 11.5dvh, (100cqh + var(--reveal-drop, 0px) - 70px) / 1.41), 120px);
 }
 
 /* The reveal: both picks flip in, the rival's a beat later and larger, with a red glow. */
@@ -405,6 +409,8 @@ body,
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
+  /* The bar is 14 px inside its border: a normal line (about 17 px) would stand past it. */
+  line-height: 1;
   color: #fff;
   text-shadow:
     0 1px 0 #000,
@@ -573,7 +579,8 @@ body,
 .duel-turn-num {
   font-family: var(--font-duel-display), system-ui, sans-serif;
   font-size: 22px;
-  line-height: 1;
+  /* The display face's glyphs stand about 1.1em tall: at 1 the number stood 2px past its line. */
+  line-height: 1.12;
   color: var(--hud-gold);
 }
 /* "of 20": how many turns the duel can last, small beside the turn it is on. */
@@ -638,7 +645,13 @@ body,
   z-index: 1;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  /* While a turn plays, the band below is see-through but for its caption and Skip (56px at its
+     foot): a window too short for the played cards lets them reach down into it (.reveals). The
+     clip runs that far below the window and no further. */
+  --band-free: max(0px, var(--band-h, 0px) - 56px);
+  clip-path: inset(0 0 calc(-1 * var(--band-free)) 0);
+  /* The played cards size themselves by this window's height (cqh in .cs-reveal). */
+  container-type: size;
 }
 .duel-2d {
   position: absolute;
@@ -672,9 +685,26 @@ body,
 /* The two played cards: side by side in the middle, then gone before the dice land, so nothing
    sits at the stage's edges over the fighters while the blows play out. */
 .reveals {
+  --reveal-drop: 0px;
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--reveal-drop));
   pointer-events: none;
+}
+/* The played cards stay in the stage window while it holds them: their tags, a two-line name and
+   the smallest (44px) card need 132px. A shorter window (40px on a 480px-tall phone) lends them the
+   band's free part. */
+@container (max-height: 131px) {
+  .reveals {
+    --reveal-drop: var(--band-free);
+  }
+}
+/* A window under 64px (a 480px or 512px-tall screen) holds the cards but not their tags and names
+   as well; the caption under them already says who played what. */
+@container (max-height: 64px) {
+  .reveal-tag,
+  .reveal-name {
+    display: none;
+  }
 }
 .reveal {
   position: absolute;
@@ -765,7 +795,8 @@ body,
   translate: -50% 0;
   font-family: var(--font-duel-display), system-ui, sans-serif;
   font-size: 44px;
-  line-height: 1;
+  /* 1.12, as for .display: at 1 the number stood 2 to 3px past its own line. */
+  line-height: 1.12;
   white-space: nowrap;
   color: #ff6b6b;
   /* A dark outline all the way round plus a soft dark halo, so the number reads on sky, water,
@@ -888,7 +919,8 @@ body,
   background: radial-gradient(closest-side, rgb(20 16 14 / 0.7), rgb(20 16 14 / 0));
   font-family: var(--font-duel-display), system-ui, sans-serif;
   font-size: clamp(36px, 10vw, 64px);
-  line-height: 1;
+  /* 1.12, as for .display: at 1 "Begin!" stood 2 to 4px past its own line. */
+  line-height: 1.12;
   white-space: nowrap;
   color: #fff;
   text-shadow:
@@ -1293,6 +1325,48 @@ body,
 }
 .screen.duel[data-layout='wide'] .cs-reveal {
   --w: clamp(80px, 16dvh, 140px);
+}
+/* Compact but under 700px wide (a small window, about 552x512): one row needs six cards at 56px,
+   the 264px of moves and the gaps, about 660px, so it ran off the right edge. The hand goes back to
+   the phone's two rows: the cards across, then the abilities beside the moves. */
+@media (max-width: 699px) {
+  .screen.duel[data-layout='compact'] {
+    --band-h: 112px;
+    --card-w: clamp(56px, min((100vw - 38px) / 4, 11dvh), 112px);
+    --ability-w: calc(var(--card-w) * 0.74);
+  }
+  .screen.duel[data-layout='compact'] .duel-hand-row {
+    display: grid;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+  .screen.duel[data-layout='compact'] .duel-moves {
+    width: auto;
+  }
+}
+/* Under 360px wide (a 320px phone): the rival's six tiles at 44px and their label came to about
+   330px and ran off the left edge, and "Defend" at 14px no longer fit its chip. The tiles step down
+   to 40px (still a clear tap) and the moves to 13px type with tighter spacing. */
+@media (max-width: 359px) {
+  .duel-tiles .cs-tile {
+    --w: 40px;
+  }
+  .duel-tiles {
+    gap: 2px;
+    padding-left: 6px;
+  }
+  .duel-tiles-label {
+    font-size: 11px;
+  }
+  .screen.duel[data-layout='phone'] .move-chip {
+    gap: 4px;
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .screen.duel[data-layout='phone'] .move-chip-glyph {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 /* A number pops in, holds still at full strength for most of its life (NUMBER_MS), then drifts
