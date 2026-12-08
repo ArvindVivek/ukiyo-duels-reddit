@@ -59,7 +59,7 @@ devvit, devvit-web, typescript, react, hono, redis, vite, three.js, vitest, play
 
 **"Try it out" links**
 
-- Demo post: TODO, the day's post on https://www.reddit.com/r/UkiyoDuels/
+- Demo post: https://www.reddit.com/r/UkiyoDuels/comments/1yfm79u/ukiyo_duels_day_8_can_you_beat_the_tanuki/
 - App page: https://developers.reddit.com/apps/ukiyo-duels
 - Original game: https://ukiyoduels.vercel.app
 
@@ -67,9 +67,9 @@ devvit, devvit-web, typescript, react, hono, redis, vite, three.js, vitest, play
 
 ## Additional info
 
-- **Reddit username:** TODO (owner)
+- **Reddit username:** u/Individual-Job-9355
 - **developers.reddit.com app page:** https://developers.reddit.com/apps/ukiyo-duels
-- **Link to test post:** TODO, the newest daily post on r/UkiyoDuels (the subreddit must be public)
+- **Link to test post:** https://www.reddit.com/r/UkiyoDuels/comments/1yfm79u/ukiyo_duels_day_8_can_you_beat_the_tanuki/ (r/UkiyoDuels must be public)
 - **Is this submission a ported game?** Yes
 - **Link to the original game:** https://ukiyoduels.vercel.app
 - **Sponsor / special prizes:** Feedback Awards (only after the feedback survey is submitted)
