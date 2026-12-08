@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Promo stage</title>
+<!-- A dark feed with one post card, laid out at 1920x1080 so the real game, running in the card's frame, fills most of the
+     picture. No logo, no mascot, no wordmark: the look is themed, not borrowed. Everything game-specific arrives through
+     stage.init(); see tests/e2e/video/video.config.ts. Copied from Stud Swap's pipeline; the post shows the game's inline
+     view (splash.html) and opens the expanded game (game.html) over it, as a Devvit post does. -->
+<style>
+  @font-face { font-family: "Lilita One"; src: url(/lilita-one-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Fredoka"; font-weight: 500; src: url(/fredoka-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Fredoka"; font-weight: 600; src: url(/fredoka-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Fredoka"; font-weight: 700; src: url(/fredoka-latin-700-normal.woff2) format("woff2"); }
+  :root { --bg: #0f0c0b; --card: #1c1714; --line: #3a2e27; --text: #fff6e0; --mute: #c9b9a0; --accent: #D23A40; --ink: #14100e; --glow: 210, 58, 64; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: var(--text); font: 600 24px/1.3 "Fredoka", system-ui, sans-serif;
+    background: radial-gradient(900px 700px at 22% 50%, rgba(var(--glow), .16), transparent 70%), radial-gradient(800px 900px at 82% 50%, rgba(var(--glow), .10), transparent 70%), var(--bg); }
+  svg { display: block; }
+
+  /* faint feed edges: the neighbors of the post, cropped, for atmosphere */
+  .ghost { position: absolute; width: 860px; height: 300px; border-radius: 24px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); }
+
+  /* the caption panel, left */
+  #side { position: absolute; left: 90px; top: 0; width: 760px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
+  #caption { min-height: 250px; padding: 38px 44px 42px; border-radius: 30px; background: rgba(36, 28, 24, .94); border-left: 12px solid var(--accent);
+    box-shadow: 0 20px 60px rgba(0,0,0,.4), 0 0 90px rgba(var(--glow), .14); font: 600 64px/1.12 "Fredoka", sans-serif; color: #fff6e0; opacity: 0; transform: translateY(14px);
+    transition: opacity .3s, transform .3s; display: flex; align-items: center; }
+  #caption.on { opacity: 1; transform: none; }
+
+  /* the feed and its one post card, right of center */
+  #feed { position: absolute; left: 940px; top: 28px; width: 860px; transform-origin: 50% 0; transition: transform 1.3s cubic-bezier(.3,.7,.2,1); }
+  #card { width: 860px; border-radius: 26px; background: var(--card); border: 2px solid var(--line); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 120px rgba(var(--glow), .14);
+    transform: translateY(1200px); transition: transform .9s cubic-bezier(.2,.85,.25,1); }
+  #card.in { transform: none; }
+  #card .head { height: 66px; display: flex; align-items: center; gap: 16px; padding: 0 24px; font-size: 24px; color: var(--mute); }
+  #card .head .av { width: 38px; height: 38px; border-radius: 50%; background: #2a211c; border: 3px solid var(--accent); }
+  #card .head b { color: var(--text); }
+  #card .title { height: 60px; padding: 0 24px; font: 700 34px/56px "Fredoka", sans-serif; color: #fff; white-space: nowrap; overflow: hidden; }
+  #embed { position: relative; width: 860px; height: 830px; background: var(--ink); }
+  #embed iframe { position: absolute; inset: 0; width: 860px; height: 830px; border: 0; transition: opacity .45s; }
+  #game { opacity: 0; }
+  #embed.open #game { opacity: 1; }
+  #embed.open #inline { opacity: 0; }
+  #card .acts { height: 72px; display: flex; align-items: center; gap: 18px; padding: 0 24px; }
+  .act { height: 52px; padding: 0 22px; border-radius: 26px; background: #2a211c; display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 24px; }
+  .act svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* the title card and the closing card: the words at the left, a large live, crisp game at the right */
+  .cards { position: absolute; inset: 0; z-index: 20; opacity: 0; pointer-events: none; transition: opacity .7s;
+    background: radial-gradient(1000px 800px at 78% 50%, rgba(var(--glow), .28), transparent 70%), radial-gradient(circle at 25% 40%, #2b1d18, #0f0c0b 75%); }
+  .cards.on { opacity: 1; }
+  .cards .words { position: absolute; left: 110px; top: 0; width: 820px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
+  .bar { width: 140px; height: 12px; border-radius: 6px; background: var(--accent); margin-bottom: 40px; }
+  .big { font: 170px/0.95 "Lilita One", sans-serif; color: #fff6e0; text-shadow: 0 8px 0 #9d2327; }
+  .pitch { margin-top: 40px; font: 600 54px/1.2 "Fredoka", sans-serif; color: var(--mute); }
+  .sub { margin-top: 40px; font: 600 58px/1.2 "Fredoka", sans-serif; color: #fff6e0; }
+  .by { margin-top: 26px; font: 600 44px/1.2 "Fredoka", sans-serif; color: #f0b24a; }
+  .shot { position: absolute; left: 1000px; top: 120px; width: 800px; height: 840px; border-radius: 30px; overflow: hidden; border: 3px solid #55473d; background: var(--ink);
+    box-shadow: 0 30px 90px rgba(0,0,0,.55), 0 0 140px rgba(var(--glow), .3); }
+  .shot iframe { width: 800px; height: 840px; border: 0; }
+
+  /* the pointer and its ripple, drawn here because the game's own taps leave no mark */
+  #cursor { position: absolute; left: 0; top: 0; z-index: 40; width: 56px; height: 56px; margin: -6px 0 0 -6px; pointer-events: none; opacity: 0;
+    transition: left .5s cubic-bezier(.3,.7,.2,1), top .5s cubic-bezier(.3,.7,.2,1), opacity .3s, transform .12s; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  #cursor.on { opacity: 1; }
+  #cursor.press { transform: scale(.82); }
+  .ripple { position: absolute; z-index: 39; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .92);
+    pointer-events: none; animation: rip .7s ease-out forwards; }
+  @keyframes rip { from { transform: scale(.4); opacity: 1; } to { transform: scale(3.6); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="ghost" style="left: 940px; top: -220px"></div>
+<div class="ghost" style="left: 940px; top: 1010px"></div>
+
+<div id="side"><div id="caption"></div></div>
+
+<div id="feed">
+  <div id="card">
+    <div class="head"><div class="av"></div><span id="who"></span></div>
+    <div class="title" id="title"></div>
+    <div id="embed">
+      <iframe id="inline" name="inline" title="the post"></iframe>
+      <iframe id="game" name="game" title="game"></iframe>
+    </div>
+    <div class="acts">
+      <div class="act"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
+      <div class="act"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.7A8 8 0 1 1 21 12z"/></svg>Comment</div>
+      <div class="act"><svg viewBox="0 0 24 24"><path d="M4 12v7h16v-7M12 3v12M7 8l5-5 5 5"/></svg>Share</div>
+    </div>
+  </div>
+</div>
+
+<div class="cards" id="intro"><div class="words"><div class="bar"></div><div class="big" id="iname"></div><div class="pitch" id="ipitch"></div></div>
+  <div class="shot"><iframe id="bg" title="the game"></iframe></div></div>
+<div class="cards" id="outro"><div class="words"><div class="bar"></div><div class="big" id="oname"></div><div class="sub" id="osub"></div><div class="by" id="oby"></div></div>
+  <div class="shot"><iframe id="bg2" title="the game"></iframe></div></div>
+<!-- keep-alive: Chrome's screencast sends a frame only when something on the page changes, so under load a still stage
+     could show a stale frame. This corner pixel changes about ten times a second, so frames keep coming. -->
+<div id="tick" style="position:absolute;right:0;bottom:0;width:2px;height:2px;z-index:99;background:#0f0c0b"></div>
+<svg id="cursor" viewBox="0 0 28 28"><path d="M4 3l16 9-7 2-3 7z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg>
+
+<script>
+  setInterval((function () { var n = 0; return function () { document.getElementById('tick').style.background = (n++ % 2) ? '#0f0c0b' : '#100d0c'; }; })(), 100);
+  var $ = function (id) { return document.getElementById(id); };
+  window.stage = {
+    // Sets every word the stage shows. cfg: { name, pitch, sub, user, postTitle, inlineUrl, gameUrl, shotUrl, accent, glow, outroLine, outroBy }
+    init: function (cfg) {
+      $('who').innerHTML = '<b>' + cfg.sub + '</b> · ' + cfg.user + ' · just now';
+      $('title').textContent = cfg.postTitle;
+      $('iname').innerHTML = cfg.name.replace(' ', '<br>'); $('ipitch').textContent = cfg.pitch;
+      $('oname').innerHTML = cfg.name.replace(' ', '<br>'); $('osub').textContent = cfg.outroLine; $('oby').textContent = cfg.outroBy;
+      if (cfg.accent) document.documentElement.style.setProperty('--accent', cfg.accent);
+      if (cfg.glow) document.documentElement.style.setProperty('--glow', cfg.glow);
+      $('inline').src = cfg.inlineUrl; $('game').src = cfg.gameUrl; $('bg').src = cfg.shotUrl || cfg.inlineUrl;
+    },
+    caption: function (text) {
+      var c = $('caption');
+      c.classList.remove('on');
+      if (!text) return;
+      setTimeout(function () { c.textContent = text; c.classList.add('on'); }, 200);
+    },
+    intro: function (on) { $('intro').classList.toggle('on', !!on); },
+    outro: function (on) { $('outro').classList.toggle('on', !!on); },
+    // Loads the closing card's live view ahead of time, so it is drawn before the card fades in.
+    outroShot: function (url) { $('bg2').src = url; },
+    slideIn: function () { $('card').classList.add('in'); },
+    // The inline post opens the expanded game over itself.
+    openApp: function () { $('embed').classList.add('open'); },
+    cursor: function (x, y) { var c = $('cursor'); clearTimeout(this._hide); c.classList.add('on'); c.style.left = x + 'px'; c.style.top = y + 'px'; },
+    ripple: function (x, y) {
+      var c = $('cursor'), r = document.createElement('div');
+      c.classList.add('press'); setTimeout(function () { c.classList.remove('press'); }, 140);
+      clearTimeout(this._hide); this._hide = setTimeout(function () { c.classList.remove('on'); }, 1100);
+      r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; document.body.appendChild(r);
+      setTimeout(function () { r.remove(); }, 750);
+    }
+  };
+</script>
+</body>
+</html>
