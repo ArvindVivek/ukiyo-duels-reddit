@@ -233,20 +233,38 @@ for (const size of [
 
     // The dice: each lands in its thrower's corner after the played cards have gone.
     await expect(page.locator('.dice-who').first()).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(450);
+    // Measured in the page, frame by frame, on the last frame the rolls show within 450 ms of the
+    // first: the labels leave before the blows, so a read after a clock wait and a screenshot (slow
+    // under a loaded run) can land after they have gone.
+    type Roll = { x: number; y: number; top: number; bottom: number };
+    const { cardsUp, rolls } = await page.evaluate(
+      () =>
+        new Promise<{ cardsUp: number; rolls: { w: number; h: number; far: Roll | null; near: Roll | null } }>((done) => {
+          const snap = () => {
+            const mid = document.querySelector('.duel-mid')!.getBoundingClientRect();
+            const at = (side: string): Roll | null => {
+              const r = document.querySelector(`.dice-who[data-side="${side}"]`)?.getBoundingClientRect();
+              return r ? { x: (r.left + r.right) / 2 - mid.left, y: (r.top + r.bottom) / 2 - mid.top, top: r.top, bottom: r.bottom } : null;
+            };
+            const cardsUp = [...document.querySelectorAll('.reveal')].filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length;
+            return { cardsUp, rolls: { w: mid.width, h: mid.height, far: at('far'), near: at('near') } };
+          };
+          const start = performance.now();
+          let last = snap();
+          const tick = () => {
+            const now = snap();
+            if (!now.rolls.far && !now.rolls.near) return done(last);
+            last = now;
+            if (performance.now() - start >= 450) return done(last);
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }),
+    );
     await shot(page, `${tag}-2-dice`);
-    const cardsUp = await page.locator('.reveal').evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length);
     expect(cardsUp, 'played cards still up when the dice land').toBe(0);
     // Each roll in its thrower's corner of the stage window: theirs upper right, yours lower left,
     // never stacked on each other over the fighters.
-    const rolls = await page.evaluate(() => {
-      const mid = document.querySelector('.duel-mid')!.getBoundingClientRect();
-      const at = (side: string) => {
-        const r = document.querySelector(`.dice-who[data-side="${side}"]`)?.getBoundingClientRect();
-        return r ? { x: (r.left + r.right) / 2 - mid.left, y: (r.top + r.bottom) / 2 - mid.top, top: r.top, bottom: r.bottom } : null;
-      };
-      return { w: mid.width, h: mid.height, far: at('far'), near: at('near') };
-    });
     expect(rolls.far ?? rolls.near, 'a roll on the stage').not.toBeNull();
     if (rolls.far) expect([rolls.far.x > rolls.w / 2, rolls.far.y < rolls.h / 2], "their roll's corner").toEqual([true, true]);
     if (rolls.near) expect([rolls.near.x < rolls.w / 2, rolls.near.y > rolls.h / 2], "your roll's corner").toEqual([true, true]);

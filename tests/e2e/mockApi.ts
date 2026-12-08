@@ -8,7 +8,7 @@ import { pickCard, playTurn, startRun, YOUR_PICKS, type Run } from '../../src/sh
 import { scoreRun } from '../../src/shared/daily/score';
 import { shareText } from '../../src/shared/daily/share';
 
-export const DATE = '2026-12-07';
+const DEFAULT_DATE = '2026-12-07';
 
 const NAMES = ['kintsugi_kat', 'paper_lantern', 'roninrun', 'mochi_mauler', 'tidepool_tea', 'inkstone', 'koi_counter', 'ash_and_ember', 'sleepy_shogun', 'foxfire88'];
 
@@ -19,10 +19,28 @@ export function board(me: { name: string; score: number; won: boolean; turns: nu
   return rows;
 }
 
-export type MockOptions = { loggedIn?: boolean; finished?: boolean | 'win' | 'loss'; streak?: number; tutorialDone?: boolean };
+/** The board when the player is the first of the day: only their own row, if they have finished. */
+function soloBoard(me: { name: string; score: number; won: boolean; turns: number; hpLeft: number } | null = null): BoardRow[] {
+  return me ? [{ rank: 1, ...me, me: true }] : [];
+}
+
+export type MockOptions = {
+  loggedIn?: boolean;
+  finished?: boolean | 'win' | 'loss';
+  streak?: number;
+  tutorialDone?: boolean;
+  /** Another day than DATE (the promo video plays the real Day 8). */
+  date?: string;
+  username?: string;
+  /** The first player of the day: no one else on the board, so no invented players (the promo video). */
+  alone?: boolean;
+  best?: number;
+};
 
 export async function mockApi(page: Page, opts: MockOptions = {}) {
-  const { loggedIn = true, streak = 4 } = opts;
+  const { loggedIn = true, streak = 4, date: DATE = DEFAULT_DATE, username = 'you_player', alone = false } = opts;
+  const rank = alone ? 1 : 3;
+  const of = alone ? 1 : 41;
   // The server remembers "tutorial done" once /api/tutorial-done is posted, as the real one does.
   let tutorialDone = opts.tutorialDone ?? true;
   let tutorialPosts = 0;
@@ -48,7 +66,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
         if (want === null || run.result.won === want) break search;
       }
     }
-    finish = { score: scoreRun(run.result!), rank: 3, of: 41, streak, shared: false };
+    finish = { score: scoreRun(run.result!), rank, of, streak, shared: false };
   }
 
   const state = (): DayState => ({
@@ -57,11 +75,11 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
     isToday: true,
     seed,
     rival,
-    me: { loggedIn, username: loggedIn ? 'you_player' : null, streak, best: 9, tutorialDone },
+    me: { loggedIn, username: loggedIn ? username : null, streak, best: opts.best ?? 9, tutorialDone },
     run: loggedIn && (run.log.picks.length || finish) ? run.log : null,
     finish,
-    board: board(finish && run.result ? { name: 'you_player', score: finish.score.total, won: run.result.won, turns: run.result.turns, hpLeft: run.result.hpLeft } : null),
-    players: finish ? 41 : 40,
+    board: (alone ? soloBoard : board)(finish && run.result ? { name: username, score: finish.score.total, won: run.result.won, turns: run.result.turns, hpLeft: run.result.hpLeft } : null),
+    players: alone ? (finish ? 1 : 0) : finish ? 41 : 40,
   });
 
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -80,7 +98,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
     if (body.turn !== run.turn) return json(route, { ok: false, code: 'conflict', error: 'turn' }, 409);
     const r = playTurn(run, body.action);
     if ('error' in r) return json(route, { ok: false, code: 'bad', error: r.error }, 400);
-    if (run.result) finish = { score: scoreRun(run.result), rank: 3, of: 41, streak: streak + 1, shared: false };
+    if (run.result) finish = { score: scoreRun(run.result), rank, of, streak: streak + 1, shared: false };
     return json(route, { ok: true, log: run.log, rival: r.rival, finish });
   });
   await page.route('**/api/tutorial-done', (route) => {
@@ -91,7 +109,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
   await page.route('**/api/share', async (route) => {
     if (!finish || !run.result) return json(route, { ok: false, code: 'bad', error: 'no run' }, 400);
     finish = { ...finish, shared: true };
-    return json(route, { ok: true, text: shareText(rival, run.result, finish.score.total, DATE, 'you_player') });
+    return json(route, { ok: true, text: shareText(rival, run.result, finish.score.total, DATE, username) });
   });
 
   return {
